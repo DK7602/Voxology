@@ -1151,6 +1151,14 @@ void VoxologyAudioProcessor::setStateInformation (const void* data, int sizeInBy
             xml->removeAttribute ("vsMine");
             xml->removeAttribute ("midiLearned");
             xml->removeAttribute ("uiRed");
+            // v0.78: Saturation's Drive bends 10 dB lower. A project saved before it keeps the older scale, so it sounds
+            // as it was left (Saturation's Learn panel offers the new one).
+            if (xml->getChildByAttribute ("id", "saScale") == nullptr)
+                if (auto* e = xml->createNewChildElement ("PARAM"))
+                {
+                    e->setAttribute ("id", "saScale");
+                    e->setAttribute ("value", 1.0);
+                }
             parameters.replaceState (juce::ValueTree::fromXml (*xml));
             // Beta 33: the movable inserts' order (a project from before it: Voxology's own).
             insertOrder.store (vox::packOrder (vox::orderFromText (parameters.state.getProperty ("insertOrder").toString().toStdString())));

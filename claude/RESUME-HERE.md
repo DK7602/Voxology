@@ -2207,3 +2207,18 @@ model -> assess first), then 8 auto throws (delay / reverb throw on the last wor
   (AUDIT-ENGINE.md #1: planShift's change in the note that moves less, Track.filled 2 voiced gaps, guided offset reset
   at -60 dB): first 40 ms 49 / 43 / 25 -> 19 / 22 / 11 c at +5 / -5 / +2 st. Tests: tests/test_honey_edit.cpp.
   docs/honey-audit/PLAN.md "Beta 41" has the details. Next: PLAN.md "Next" (later items need the user's go).
+- v0.78.0 (Beta 42, the user's go, 2026-12-10, thread "Mixology part 2"): Saturation's Drive tuned like analog-style
+  saturators. The user (Lil Wayne style, Robot, Tube) turned Drive to full and heard little more than at 10: the curve
+  bent at +7.5 dBFS - Drive, so a normally recorded vocal (peaks around -6 dBFS) barely reached it. Now
+  Saturation::kBendDb = -2.5 (10 dB lower): on the test vocal peaking at -6 dBFS, Mix 50 %, Tube Drive 10 -> about
+  -15 dB of harmonics (was -24), full -> -11 (was -16); low Drive stays gentle. Auto-Edit's Drive search adapts by
+  itself (it aims at the same harmonics level, so it now picks lower Drive). Older projects keep their sound: hidden,
+  non-automatable choice parameter saScale ("Current" / "Before 0.78"; SaturationParams::olderScale, bend 10 dB
+  higher); setStateInformation adds saScale = 1 when a saved state has none; chains saved before (no saScale in the
+  .voxchain) load with 1; Auto-Edit (forEachValue) and Quick Looks set 0 (Phone Voice Drive 10 -> 5). Saturation's
+  Learn panel shows OLDER DRIVE SCALE with USE THE NEW DRIVE SCALE (Drive - 10, at least 1 dB, then saScale 0: the
+  same sound with 10 dB more above it). Browser preview: ?oldsat. Tests: test_character.cpp (Drive bites on a normal
+  vocal; the older scale is exactly the new curve 10 dB higher). Checked with a harness: a fresh instance 0, an older
+  state 1 (and still 1 after saving again), a new state 0. Manual: "Saturation's Drive" paragraph + a Troubleshooting
+  row. Local Linux note: GCC 13 fails on shared plugin/RackHost.h's juce::jmax<juce::int64> (JUCE SIMD overload);
+  Windows CI is fine; patched only locally for the build.

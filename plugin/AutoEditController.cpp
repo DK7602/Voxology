@@ -436,6 +436,7 @@ void AutoEditController::launchAnalysis()
                     VoxParams::forEachValue (result->params, [&] (const juce::String& id, float v) {
                         if (keyByHand && (id == "ptKey" || id == "ptScale")) return;
                         if (s.honeyTunesTrack && id.startsWith ("pt")) return;
+                        if (id == "saScale") return;   // (not a setting you see: Drive shows the change)
                         const auto it = nowValues->find (id);
                         if (it == nowValues->end()) return;
                         const auto& cur = it->second;

@@ -307,3 +307,85 @@ TEST_CASE ("Delay characters: Tape wavers, Analog is darker, Clean is exact", "[
     CHECK (tape < clean - 1.0);
     CHECK (tape > analog);
 }
+
+namespace {
+/** Saturation's added harmonics (dB under the signal) on the stand-in rap vocal, scaled so it peaks at peakDb. */
+double vocalHarmonicsDb (double peakDb, const SaturationParams& p)
+{
+    auto v = testsig::vocal (kSr, 6.0);
+    float pk = 0.0f;
+    for (float x : v) pk = std::max (pk, std::abs (x));
+    const double g = std::pow (10.0, peakDb / 20.0) / pk;
+    std::vector<double> x (v.size());
+    for (size_t i = 0; i < v.size(); ++i) x[i] = v[i] * g;
+    Saturation s;
+    s.prepare (kSr, 1);
+    s.setParams (p);
+    s.reset();
+    double* ptr = x.data();
+    s.process (&ptr, 1, static_cast<int> (x.size()));
+    double res = 0.0, sig = 0.0;
+    s.takeEnergies (res, sig);
+    return res > 0.0 ? 10.0 * std::log10 (res / sig) : -100.0;
+}
+}
+
+TEST_CASE ("Saturation (v0.78): Drive bites on a vocal at a normal recording level, and full Drive is clearly dirtier", "[modules][saturation][character]")
+{
+    // A vocal peaking at -6 dBFS (about -18 dBFS on average): what most home recordings look like.
+    for (auto mode : { SaturationMode::tape, SaturationMode::tube, SaturationMode::clip })
+    {
+        SaturationParams p;
+        p.mode = mode;
+        p.mix = 50.0;
+        p.driveDb = 10.0;
+        const double at10 = vocalHarmonicsDb (-6.0, p);
+        p.driveDb = Saturation::kMaxDriveDb;
+        const double atFull = vocalHarmonicsDb (-6.0, p);
+        p.olderScale = true;
+        const double olderFull = vocalHarmonicsDb (-6.0, p);
+        p.driveDb = 3.0;
+        p.olderScale = false;
+        const double at3 = vocalHarmonicsDb (-6.0, p);
+        INFO ("mode " << static_cast<int> (mode) << ": Drive 3 " << at3 << " dB, 10 " << at10 << " dB, full " << atFull << " dB; before v0.78 full " << olderFull << " dB");
+        CHECK (at10 > -20.0);             // clearly there (the Learn panel calls -18 audible distortion)
+        CHECK (atFull > at10 + 3.0);      // and the top of the knob is dirtier still
+        CHECK (atFull > olderFull + 4.0); // more than the old knob's top
+        CHECK (at3 < at10 - 4.0);         // the low end stays gentle
+    }
+}
+
+TEST_CASE ("Saturation (v0.78): a project from before keeps its sound (the older scale is the same curve 10 dB higher)", "[modules][saturation][character]")
+{
+    // Older scale on x == the current scale on x 10 dB down, turned back up 10 dB: Drive does exactly what it did.
+    auto v = testsig::vocal (kSr, 2.0);
+    const double g = std::pow (10.0, Saturation::kOlderScaleDb / 20.0);
+    for (auto mode : { SaturationMode::tape, SaturationMode::tube, SaturationMode::clip })
+        for (double drive : { 4.0, 9.5, 12.9, 18.0 })
+        {
+            SaturationParams older;
+            older.mode = mode;
+            older.driveDb = drive;
+            older.mix = 66.0;
+            older.olderScale = true;
+            SaturationParams now = older;
+            now.olderScale = false;
+            std::vector<double> x (v.size()), xDown (v.size());
+            for (size_t i = 0; i < v.size(); ++i) { x[i] = v[i] * 0.9; xDown[i] = x[i] / g; }
+            const auto a = saturate (older, x), b = saturate (now, xDown);
+            double worst = 0.0, peak = 0.0;
+            for (size_t i = 0; i < a.size(); ++i)
+            {
+                worst = std::max (worst, std::abs (a[i] - b[i] * g));
+                peak = std::max (peak, std::abs (a[i]));
+            }
+            INFO ("mode " << static_cast<int> (mode) << ", Drive " << drive);
+            CHECK (worst < 1.0e-6 * peak);
+        }
+    // and the bend point itself: the older scale at Drive d is the current one at d - 10
+    SaturationParams a, b;
+    a.olderScale = true;
+    a.driveDb = 15.0;
+    b.driveDb = 5.0;
+    CHECK (Saturation::bendFor (a) == Approx (Saturation::bendFor (b)));
+}

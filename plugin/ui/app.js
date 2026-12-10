@@ -141,7 +141,7 @@ const SLIDERS = ["ptAmount", "ptSpeed", "ptHumanize", "ptFormant", "ptVibrato", 
   ...[1, 2, 3, 4, 5].flatMap((b) => ["eqGain" + b, "eqFreq" + b]), "dqSens", "dqSmooth", ...[1, 2, 3, 4].flatMap((b) => ["dqCut" + b, "dqFreq" + b])];
 const PT_RM = NOTES_C.map((_, k) => "ptRm" + k);
 const TOGGLES = [...PT_RM, "recMode", "bypass", "listenA", "levelMatch", "ptOn", "clOn", "eqOn", "dqOn", "dsOn", "rdOn", "cpOn", "saOn", "dbOn", "dlOn", "dlPing", "rvOn", "hvMidi", "dmOn"];
-const COMBOS = ["aeStyle", "aeIntensity", "ptKey", "ptScale", "ptMode", "ptKeySrc", "ptMidi", "rdSpeed", "cpStyle", "saMode", "dlTime", "dlChar", "rvType", "outPeaks", "mode", "umFocus", "hv1", "hv2", "hvStack", "dmMode", "clMode"];
+const COMBOS = ["aeStyle", "aeIntensity", "ptKey", "ptScale", "ptMode", "ptKeySrc", "ptMidi", "rdSpeed", "cpStyle", "saMode", "dlTime", "dlChar", "rvType", "outPeaks", "mode", "umFocus", "hv1", "hv2", "hvStack", "dmMode", "clMode", "saScale"];
 const P = {};
 for (const id of SLIDERS) P[id] = Juce.getSliderState(id);
 for (const id of TOGGLES) P[id] = Juce.getToggleState(id);
@@ -1602,12 +1602,30 @@ const LEARN = {
     } },
   sat: {
     does: "Adds harmonics: the warmth, density and edge that make a vocal sound finished and help it come through on phone speakers. Tape is smooth glue, Tube is warm and rich, Clip is gritty and aggressive. Air adds sparkle on top.",
-    how: ["Drive: how hard it's pushed. Felt more than heard is the goal for a lead vocal.",
+    how: ["Drive: how hard it's pushed. On a vocal recorded at a normal level, 2 - 6 dB is felt more than heard (the goal for a lead), 10 dB is clearly there and 18 dB is dirty: an effect for hooks and ad-libs.",
       "Mix: blend with the clean voice. 30 - 50 % keeps it natural.",
       "Turn Drive up until you hear it, then back off a little.",
       "Air: sparkle on top. It makes new harmonics from the top of your voice and adds only what lands above 8 kHz, so the vocal sounds open and expensive without getting harsh. 20 - 40 % is felt more than heard; it works even with Drive at 0."],
     live: () => {
       const t = [];
+      if (choice("saScale") === 1) {
+        // A project saved before v0.78: Drive on its older scale (it bends 10 dB higher), so the song sounds as it was left.
+        const c = tip("OLDER DRIVE SCALE", "This project was saved before Voxology 0.78, so Drive works as it did then: it bites 10 dB later, and even full Drive stays fairly clean on a vocal recorded at a normal level.", "calm",
+          { need: "Only if you want more grit than full Drive gives you now.", steps: ["Click USE THE NEW DRIVE SCALE. Drive moves down 10 dB so it sounds the same, with 10 dB more to go above it."] });
+        const row = el("div", "aa-row");
+        const b = el("button", "chip", "USE THE NEW DRIVE SCALE");
+        b.type = "button";
+        b.addEventListener("click", () => {
+          const d = val("saDrive");
+          setScaled("saDrive", d < 0.05 ? 0 : Math.max(1, d - 10));
+          P.saScale.setChoiceIndex(0);
+          stickyTips.delete("sat|OLDER DRIVE SCALE");
+          anyEdited(); renderLearn();
+        });
+        row.append(b);
+        c.append(row);
+        t.push(c);
+      }
       if (M.satHarm > -18 && M.satHarm > -99) t.push(tip("AUDIBLE DISTORTION", `Harmonics are at ${fmtDb(M.satHarm)}, loud enough to hear as distortion.`, "calm",
         { need: "Your choice: great as an effect (ad-libs, hooks), too much for most leads.", steps: ["Lower Drive 3 dB, or lower Mix to 30 %."] }));
       return t;

@@ -33,7 +33,7 @@ namespace VoxParams
         for (int k = 0; k < 12; ++k) ids.add ("ptRm" + juce::String (k));   // Pitch: notes switched off (C .. B)
         return ids;
     }
-    inline juce::StringArray comboIds() { return { "aeStyle", "aeIntensity", "ptKey", "ptScale", "ptMode", "ptKeySrc", "ptMidi", "rdSpeed", "cpStyle", "saMode", "dlTime", "dlChar", "rvType", "outPeaks", "mode", "umFocus", "hv1", "hv2", "hvStack", "dmMode", "clMode" }; }
+    inline juce::StringArray comboIds() { return { "aeStyle", "aeIntensity", "ptKey", "ptScale", "ptMode", "ptKeySrc", "ptMidi", "rdSpeed", "cpStyle", "saMode", "dlTime", "dlChar", "rvType", "outPeaks", "mode", "umFocus", "hv1", "hv2", "hvStack", "dmMode", "clMode", "saScale" }; }
 
     inline void addTo (juce::AudioProcessorValueTreeState::ParameterLayout& layout)
     {
@@ -180,6 +180,11 @@ namespace VoxParams
         slider ("saMix", "Saturation Mix", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 50.0f, "%", pctText);
         slider ("saAir", "Saturation Air", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, "%",
                 [] (float v, int) { return v < 0.05f ? String ("Off") : String (roundToInt (v)) + " %"; });
+        // v0.78: Drive bends 10 dB lower (it bites on a vocal at a normal recording level). A project saved before
+        // keeps the older scale (setStateInformation), so it sounds as it was left; Saturation's Learn panel switches it.
+        layout.add (std::make_unique<AudioParameterChoice> (ParameterID { "saScale", 1 }, "Saturation Drive Scale",
+                                                            StringArray { "Current", "Before 0.78" }, 0,
+                                                            AudioParameterChoiceAttributes().withAutomatable (false)));
 
         toggle ("dbOn", "Doubler On", true);
         slider ("dbAmount", "Doubler Amount", NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, "%", pctText);
@@ -289,6 +294,7 @@ namespace VoxParams
         set ("saDrive", static_cast<float> (p.saturation.driveDb));
         set ("saMix", static_cast<float> (p.saturation.mix));
         set ("saAir", static_cast<float> (p.saturation.air));
+        set ("saScale", p.saturation.olderScale ? 1.0f : 0.0f);   // Auto-Edit's Drive is on the current scale
         set ("dbOn", 1.0f);
         set ("dbAmount", static_cast<float> (p.doubler.amount));
         set ("dbWidth", static_cast<float> (p.doubler.width));
@@ -377,6 +383,7 @@ namespace VoxParams
             p.saturation.driveDb = d (saDrive);
             p.saturation.mix = d (saMix);
             p.saturation.air = d (saAir);
+            p.saturation.olderScale = idx (saScale, 1) == 1;
             p.doubler = { on (dbOn), d (dbAmount), d (dbWidth) };
             p.dimension = { on (dmOn), idx (dmMode, vox::kDimensionModes - 1), d (dmAmount), d (dmRate), d (dmWidth) };
             p.delay = { on (dlOn), idx (dlTime, vox::kDelayDivisions - 1), d (dlFeedback), d (dlMix), d (dlTone), d (dlDuck), on (dlPing), bpm,
@@ -414,7 +421,7 @@ namespace VoxParams
                         dqSens, dqSmooth, dsOn, dsAmount, dsSens, dsFreq, rdOn, rdTarget, rdRange, rdSpeed, cpOn,
                         cpPeak, cpThr, cpRatio, cpMakeup, cpMix, saOn, saMode, saDrive, saMix, dbOn, dbAmount, dmOn,
                         dmMode, dmAmount, dmRate, dmWidth, dlOn, dlTime, dlFeedback, dlMix, dlTone, dlDuck, dlPing,
-                        rvOn, rvDecay, rvPredelay, rvMix, rvTone, rvDuck, dlThrow, rvThrow, outGain, cpStyle, saAir, dlChar, rvType, outPeaks, outCeil, clMode, idCount };
+                        rvOn, rvDecay, rvPredelay, rvMix, rvTone, rvDuck, dlThrow, rvThrow, outGain, cpStyle, saAir, dlChar, rvType, outPeaks, outCeil, clMode, saScale, idCount };
         static constexpr std::array<const char*, idCount> kIds { "bypass", "listenA", "ptOn", "ptAmount", "ptKey",
             "ptScale", "ptSpeed", "ptHumanize", "ptFormant", "ptMode", "ptVibrato", "ptTranspose", "hv1", "hv2",
             "hvLevel", "hvFormant", "hvStack", "hvMidi", "hvCrew", "dbWidth", "clOn", "clLowCut", "clGateThr",
@@ -423,7 +430,7 @@ namespace VoxParams
             "cpPeak", "cpThr", "cpRatio", "cpMakeup", "cpMix", "saOn", "saMode", "saDrive", "saMix", "dbOn",
             "dbAmount", "dmOn", "dmMode", "dmAmount", "dmRate", "dmWidth", "dlOn", "dlTime", "dlFeedback", "dlMix",
             "dlTone", "dlDuck", "dlPing", "rvOn", "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "dlThrow",
-            "rvThrow", "outGain", "cpStyle", "saAir", "dlChar", "rvType", "outPeaks", "outCeil", "clMode" };
+            "rvThrow", "outGain", "cpStyle", "saAir", "dlChar", "rvType", "outPeaks", "outCeil", "clMode", "saScale" };
         float v (Id id) const noexcept { return ptr[static_cast<size_t> (id)]->load(); }
 
         std::array<std::atomic<float>*, idCount> ptr {};

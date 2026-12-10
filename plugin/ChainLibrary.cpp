@@ -33,7 +33,7 @@ const std::vector<ChainLibrary::Look>& ChainLibrary::looks()
         { "Phone Voice", "Low Cut, Tone EQ and Saturation: thin, boxy and crunchy, like a phone or an old radio.",
           { { "clOn", 1 }, { "clLowCut", 400 }, { "eqOn", 1 }, { "eqGain1", -12 }, { "eqFreq1", 400 }, { "eqGain2", 0 },
             { "eqGain3", 6 }, { "eqFreq3", 1200 }, { "eqGain4", -8 }, { "eqFreq4", 6500 }, { "eqGain5", -12 }, { "eqFreq5", 6000 },
-            { "saOn", 1 }, { "saMode", 2 }, { "saDrive", 10 }, { "saMix", 60 } } },
+            { "saOn", 1 }, { "saMode", 2 }, { "saDrive", 5 }, { "saMix", 60 }, { "saScale", 0 } } },
         { "Wide Chorus", "Dimension: a gentle, wide chorus. Widens a sung hook or a stack without sounding like an effect.",
           { { "dmOn", 1 }, { "dmMode", 0 }, { "dmAmount", 30 }, { "dmRate", 0.4f }, { "dmWidth", 90 } } },
         { "Ad-lib Echo", "Delay: dotted 1/8 ping-pong echoes that stay quiet while you sing.",
@@ -131,6 +131,11 @@ bool ChainLibrary::load (const juce::String& kind, const juce::String& name, boo
                 const auto id = rp->getParameterID();
                 if (! inChain (id) || (keepKey && songSpecific (id))) continue;
                 const auto& v = values.getProperty (id, {});
+                if (v.isVoid() && kind == "yours" && id == "saScale")
+                {
+                    todo.emplace_back (rp, 1.0f);   // a chain saved before v0.78: its Drive is on the older scale
+                    continue;
+                }
                 todo.emplace_back (rp, v.isVoid() ? rp->convertFrom0to1 (rp->getDefaultValue()) : static_cast<float> (v));
             }
     }

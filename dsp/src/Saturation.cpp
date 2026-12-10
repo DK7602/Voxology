@@ -30,7 +30,7 @@ double Saturation::estimateHarmonicsDb (const std::vector<std::vector<float>>& c
     const double m = effectiveMix (p);
     if (m <= 0.0)
         return -100.0;
-    const double s = std::pow (10.0, (kHeadroomDb - std::clamp (p.driveDb, 0.0, kMaxDriveDb)) / 20.0);
+    const double s = bendFor (p);
     double res = 0.0, sig = 0.0;
     for (const auto& ch : channels)
     {
@@ -103,7 +103,7 @@ void Saturation::reset() noexcept
         ch.hpX = ch.hpY = 0.0;
         resetAir (ch);
     }
-    bendTarget = std::pow (10.0, (kHeadroomDb - std::clamp (params.driveDb, 0.0, kMaxDriveDb)) / 20.0);
+    bendTarget = bendFor (params);
     bend = bendTarget;
     // Start fully in the requested state (offline renders and a fresh prepare): no fade-in.
     running = ! isNeutral (params);
@@ -118,7 +118,7 @@ void Saturation::processFrame (double* frame, int numChannels) noexcept
     const int nch = std::min (numChannels, channelCount);
     const double mixTarget = effectiveMix (params);
     const double airTarget = params.enabled ? std::clamp (params.air, 0.0, 100.0) / 100.0 : 0.0;
-    bendTarget = std::pow (10.0, (kHeadroomDb - std::clamp (params.driveDb, 0.0, kMaxDriveDb)) / 20.0);
+    bendTarget = bendFor (params);
 
     const bool idle = mix < 1.0e-6 && mixTarget == 0.0 && airGain < 1.0e-6 && airTarget == 0.0 && warmup == 0;
     if (idle)

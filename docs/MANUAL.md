@@ -3,7 +3,7 @@
 Voxology is part of **Sonicology**: Voxology (vocals), Mixology (the mix) and Masterology (mastering), made to work
 together. In your DAW's plug-in list they are all under Sonicology.
 
-Manual for version 0.77.0. It's built into both plug-ins (the ? button) and updated with every release.
+Manual for version 0.78.0. It's built into both plug-ins (the ? button) and updated with every release.
 
 ## Install and first run
 
@@ -20,7 +20,7 @@ Close your DAW first, run it and keep the plug-ins it ticks. On a Mac it's the o
    Replace the old ones if Windows asks. (INSTALL.txt in the download has the Mac steps.)
 3. Close Cubase if it is open, then start it. Open **Studio > VST Plug-in Manager** and click **Rescan** if the new
    version does not show. Both are listed under Sonicology.
-4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.77.0**).
+4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.78.0**).
 
 Needs Windows 10 or 11 (64-bit), or macOS 11.3 or newer.
 
@@ -140,6 +140,15 @@ the same settings take about the same amount off a held note (measured within 1.
   pumping. Great for sung R&B, ballads and natural singers.
 - Auto-Edit picks it for your style: FET for Trap Lead and Rap, Opto for R&B, Folk and Natural Singer, Clean for the
   rest. Switching while it works never jumps.
+
+**Saturation's Drive** works like the analog-style saturators engineers use: it's set for a vocal recorded at a
+normal level (about -18 dB on average, peaks around -6 dB). Measured on a test vocal at that level, Mix 50 %: Drive
+2 - 6 dB is felt more than heard (the goal for a lead), 10 dB is clearly there and 18 dB is dirty, an effect for hooks
+and ad-libs. Turning Drive up never makes the vocal louder, only grittier. Since 0.78: before it, Drive expected a
+vocal peaking near the top of the meter, so a normally recorded one stayed fairly clean even at full Drive. A
+project saved before 0.78 keeps the older Drive, so it sounds as you left it; Saturation's Learn panel then shows
+**OLDER DRIVE SCALE** with a **USE THE NEW DRIVE SCALE** button (Drive moves down 10 dB so it sounds the same, with
+10 dB more grit above it). Chains saved before 0.78 load with the older Drive too; Auto-Edit always sets the new one.
 
 **Air (Saturation)** adds sparkle on top: it makes new harmonics from the top of your voice (above about 3.5 kHz) and
 adds only what lands above 8 kHz, so the vocal sounds open and expensive without getting harsher where "s" sounds and
@@ -731,6 +740,7 @@ KEEP PLAN or BACK TO YOURS before you save.
 | Voxology or Honey Tune doesn't show in Cubase | Check the .vst3 files are in C:\Program Files\Common Files\VST3, then Studio > VST Plug-in Manager > Rescan. Voxology is in the Vocals folder |
 | Voxology shows plain sliders instead of the honeycomb | WebView2 is missing on Windows. Install Microsoft Edge WebView2 Runtime, then reopen |
 | Auto-Edit says TRY AGAIN | It heard less than 3 seconds of voice. Play a part with singing or rapping (about 12 seconds of voice works best). If an earlier Auto-Edit worked, its settings stay on and its report stays below the warning |
+| Saturation barely changes, even at full Drive | In a project saved before 0.78, Saturation's Learn panel says OLDER DRIVE SCALE: click USE THE NEW DRIVE SCALE. Or use Clip or Tube and a higher Mix |
 | Crackle or harsh distortion | Look at Cleanup: "clipped in!" means the recording itself is clipped. Record again with the mic gain lower |
 | Pitch sounds off-key | Check the key on the Pitch page. Send the beat to the side-chain, or pick the key under MANUAL |
 | A sample-pack vocal or beat sounds off-key | Pack file names are often wrong about the key (in one tested pack, 24 of 54 were a semitone off). Leave Key on AUTO, or check the key by ear or with a key app |

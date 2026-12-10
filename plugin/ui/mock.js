@@ -7,6 +7,7 @@
 //     older plug-in) | none | cycle (each in turn, 3 s each); add &balances when Mixology rides this vocal's fader
 //   ?failed   the next Auto-Edit fails and the report before it stays (opens with that report)
 //   ?honey    Honey Tune tunes this track: Pitch rests (?honey=shared: two tracks have this track's name)
+//   ?oldsat   a project saved before 0.78: Saturation's Drive on its older scale (the Learn panel offers the new one)
 (function () {
   if (typeof window.__JUCE__ !== "undefined") return;
   const Q = new URLSearchParams(location.search);
@@ -25,7 +26,7 @@
     dqSmooth: lin(0, 100, 40), dsAmount: lin(0, 100, 0), dsSens: lin(0, 100, 50), dsFreq: centre(3000, 12000, 6000, 6000, 10),
     rdTarget: lin(-40, -6, -20), rdRange: lin(0, 12, 0),
     cpPeak: lin(-40, 0, 0), cpThr: lin(-60, 0, 0), cpRatio: centre(1, 10, 3, 1, 0.01), cpMakeup: lin(0, 24, 0), cpMix: lin(0, 100, 100),
-    saDrive: lin(0, 18, 0), saMix: lin(0, 100, 50), saAir: lin(0, 100, 0), dbAmount: lin(0, 100, 0), dbWidth: lin(0, 100, 70),
+    saDrive: lin(0, 18, Q.has("oldsat") ? 12.9 : 0), saMix: lin(0, 100, 50), saAir: lin(0, 100, 0), dbAmount: lin(0, 100, 0), dbWidth: lin(0, 100, 70),
     dlFeedback: lin(0, 90, 25), dlMix: lin(0, 100, 0), dlTone: centre(1000, 16000, 4000, 6000, 10), dlDuck: lin(0, 100, 50),
     rvDecay: centre(0.3, 8, 1.5, 1.6, 0.01), rvPredelay: lin(0, 200, 20, 1), rvMix: lin(0, 100, 0), rvTone: centre(2000, 16000, 6000, 7000, 10),
     rvDuck: lin(0, 100, 30), outGain: lin(-24, 24, 0), outCeil: lin(-6, 0, -1), umAmount: lin(0, 100, 50),
@@ -50,6 +51,7 @@
     ptMidi: { choices: ["Off", "Notes", "Learn"], value: 0.5 },
     rdSpeed: { choices: ["Slow", "Medium", "Fast"], value: 0.5 },
     saMode: { choices: ["Tape", "Tube", "Clip"], value: 0 },
+    saScale: { choices: ["Current", "Before 0.78"], value: /[?&]oldsat/.test(location.search) ? 1 : 0 },
     cpStyle: { choices: ["Clean", "FET", "Opto"], value: 0 },
     clMode: { choices: ["Classic", "AI"], value: 0 },
     dlChar: { choices: ["Clean", "Tape", "Analog"], value: 0 },
