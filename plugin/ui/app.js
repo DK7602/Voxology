@@ -713,7 +713,7 @@ const MODULES = [
     } },
   { key: "reverb", name: "REVERB", onId: "rvOn", what: "a plate, room, hall or chamber: a space for the voice to live",
     cells: () => [
-      seg("rvType", "Type", "the space", REVERB_TYPES),
+      vseg("rvType", "Type", "the space", REVERB_TYPES),
       knob("rvDecay", "Decay", "tail length", (v) => `${v.toFixed(1)} s`, 1.6),
       knob("rvPredelay", "Pre-delay", "keeps words clear", fmtMs, 20),
       knob("rvMix", "Mix", "space level", fmtPct, 0),

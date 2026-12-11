@@ -2222,3 +2222,6 @@ model -> assess first), then 8 auto throws (delay / reverb throw on the last wor
   state 1 (and still 1 after saving again), a new state 0. Manual: "Saturation's Drive" paragraph + a Troubleshooting
   row. Local Linux note: GCC 13 fails on shared plugin/RackHost.h's juce::jmax<juce::int64> (JUCE SIMD overload);
   Windows CI is fine; patched only locally for the build.
+- v0.78.1 (Beta 43, 2026-12-11, user's screenshot): Reverb's Type (Plate / Room / Hall / Chamber, 4 buttons in one row)
+  ran under the Decay knob: now a 2 x 2 grid (vseg, like Delay's Time). .cell .seg buttons 1 px narrower padding (8 px),
+  so Saturation's Mode no longer touches the Drive knob. Checked every module at 1280 x 800 and 800 x 500 in the preview.

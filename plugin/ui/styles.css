@@ -213,7 +213,7 @@ html.kbd .hex:focus { filter: drop-shadow(0 0 6px var(--blue)) drop-shadow(0 0 3
 /* The same glow where :focus-visible is missing (macOS WebKit before Safari 15.4): html.kbd = Tab was used (app.js). */
 html.kbd .knob:focus { filter: drop-shadow(0 0 6px var(--blue)); }
 .cell .seg { margin-top: 18px; }
-.cell .seg button { height: 32px; padding: 0 9px; font-size: 12px; }
+.cell .seg button { height: 32px; padding: 0 8px; font-size: 12px; }
 .cell .vseg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 8px; }
 .cell .vseg button { height: 26px; border: 0; border-radius: 13px; font-size: 12px; font-weight: 700; background: var(--ivory); color: var(--ink-soft); box-shadow: inset 0 0 0 1.5px var(--gold); }
 .cell .vseg button.sel { background: var(--marble); color: var(--blue-deep); box-shadow: inset 0 0 0 2px var(--gold); }
