@@ -1038,6 +1038,7 @@ void VoxologyAudioProcessor::processAnyPrecision (juce::AudioBuffer<Sample>& buf
     lastAudioMs.store (suite::nowMs(), std::memory_order_relaxed);
     addTo (meters.satResidual, static_cast<float> (m.satResidual));
     addTo (meters.satSignal, static_cast<float> (m.satSignal));
+    if (m.throws > 0) meters.throws.fetch_add (m.throws, std::memory_order_relaxed);
     meters.matchDb.store (static_cast<float> (chainParams.listenOriginal ? levelMatch.gainForADb() : levelMatch.gainForBDb()));
     meters.listenPlaying.store (m.listenPlaying);
     meters.listenGainDb.store (static_cast<float> (m.listenGainDb));

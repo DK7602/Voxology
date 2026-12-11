@@ -91,6 +91,7 @@ public:
         std::atomic<float> peakGr { 0.0f }, levelGr { 0.0f };             // dB, held until read
         std::atomic<float> suiteGr { 0.0f };                              // dB the compressor takes off (>= 0), held until the suite link reads it
         std::atomic<float> satResidual { 0.0f }, satSignal { 0.0f };      // energies, drained by the editor
+        std::atomic<int> throws { 0 };                                    // line ends thrown (Delay / Reverb Throw), drained by the editor
         std::atomic<float> matchDb { 0.0f };
         std::atomic<float> bpm { 0.0f };
         std::atomic<float> pitchSung { 0.0f };      // fractional MIDI note heard, 0 = none

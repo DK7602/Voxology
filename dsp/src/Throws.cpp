@@ -49,6 +49,7 @@ void Throws::reset() noexcept
     lineStart = lastLoud = 0;
     linePeak = -120.0;
     quiet = 0;
+    wordGap = 10.0;
     echoGain = washGain = 0.0;
     duck = 1.0;
     offFor = 0;
@@ -67,7 +68,9 @@ void Throws::block (double levelDb) noexcept
 {
     const auto size = static_cast<int64_t> (levels.size());
     levels[static_cast<size_t> (blocks % size)] = levelDb;
-    const int hold = static_cast<int> (std::lround (kHoldSeconds / 0.010));
+    // A line ends after a gap clearly longer than this singer's pauses between words.
+    const int hold = std::clamp (static_cast<int> (std::lround (1.5 * wordGap + 2.0)),
+                                 static_cast<int> (std::lround (kHoldSeconds / 0.010)), static_cast<int> (std::lround (kMaxHoldSeconds / 0.010)));
     if (! inLine)
     {
         if (levelDb > -50.0)
@@ -105,6 +108,7 @@ void Throws::block (double levelDb) noexcept
         }
         else
         {
+            if (quiet > 0) wordGap += 0.2 * (quiet - wordGap);   // a pause inside the line
             quiet = 0;
             lastLoud = blocks;
         }
@@ -133,7 +137,7 @@ void Throws::throwWord (int64_t from, int64_t to) noexcept
     ++throws;
 }
 
-void Throws::process (const double* mono, double* const* out, int nch, int n) noexcept
+void Throws::process (const double* mono, double* const* out, int nch, int n, const double* detect) noexcept
 {
     const bool off = isNeutral (params);
     if (off && ! running)
@@ -154,9 +158,9 @@ void Throws::process (const double* mono, double* const* out, int nch, int n) no
         const int len = std::min (kChunk, n - start);
         for (int i = 0; i < len; ++i)
         {
-            const double x = mono[start + i];
+            const double x = mono[start + i], heard = detect != nullptr ? detect[start + i] : x;
             hist[static_cast<size_t> (now % histSize)] = x;
-            blockE += x * x;
+            blockE += heard * heard;
             if (++blockFill >= blockLen)
             {
                 block (10.0 * std::log10 (blockE / blockLen + 1.0e-20));

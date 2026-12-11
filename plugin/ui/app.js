@@ -273,7 +273,7 @@ function typeIn(valEl, id, fmt, def, after, refocus) {
 
 // Latest meter frame.
 const M = { pitchSung: 0, pitchTarget: -1, pitchCorr: 0, inShort: -100, outShort: -100, inPeak: -100, outPeak: -100, gate: 0, pops: 0, breath: 0, noise: 0, smooth: 0, click: 0, clicks: 0, clipNow: 0, clipTotal: 0, overNow: 0, hotPeak: -100, dyn: [0, 0, 0, 0], deEss: 0, rider: 0, peakGr: 0, levelGr: 0,
-  satHarm: -100, matchDb: 0, bpm: 0, sr: 48000, aeState: 0, aeProgress: 0, aeHearing: false, aeUndo: false, aeReport: 0, aaState: 0, aaProgress: 0, aaVersion: 0, refVersion: 0, umDip: [0, 0, 0, 0, 0, 0], umVocal: [-120, -120, -120, -120, -120, -120], umLink: 0, hvNotes: [-1, -1, -1, -1, -1, -1, -1, -1],
+  satHarm: -100, throws: 0, throwWait: 0, matchDb: 0, bpm: 0, sr: 48000, aeState: 0, aeProgress: 0, aeHearing: false, aeUndo: false, aeReport: 0, aaState: 0, aaProgress: 0, aaVersion: 0, refVersion: 0, umDip: [0, 0, 0, 0, 0, 0], umVocal: [-120, -120, -120, -120, -120, -120], umLink: 0, hvNotes: [-1, -1, -1, -1, -1, -1, -1, -1],
   bkState: 0, bkSource: 0, scState: 0, bkKey: 0, bkMode: 0, bkSet: 0, bkUnclear: 0, bkOpen: -1, bkConf: 0, bkTune: 0, bkHeard: 0, keyUsed: 0, scaleUsed: 0, midiNotes: 0, heldNotes: 0, notesUsed: 0xFFF, recMode: 0, latencyMs: 33, in: null, out: null };
 let report = null;          // last Auto-Edit report (parsed) or null
 let analyze = null;         // Auto Analyze: { on, state, checks, fine, time, needs: [{ key, note, changes: [{ id, module, from, to }] }] }
@@ -1461,6 +1461,14 @@ function honeyTips() {
   return [];
 }
 
+// Throw (Delay and Reverb): how many line ends it has heard, or why it hears none.
+function throwTips() {
+  if (M.throwWait >= 12) return [tip("NO LINE ENDS HEARD", `Your vocal has played for ${Math.round(M.throwWait)} s and Throw hasn't heard a line end yet. Throw echoes a line's last word when you pause after it: a short breath is enough, but your voice has to drop well below the line.`, "warn",
+    { need: "Only if you want the echo on line ends.", steps: ["Leave a short breath between lines (a tenth of a second is enough).", "Open 02 Cleanup: raise Gate Range to about 24 dB and Breaths to about 12 dB, so the gaps get quieter.", "For lines with no gaps at all, use Mix (15 - 20 %) with Duck at 10 - 20 % instead: an echo under every line."] })];
+  if (M.throws > 0) return [tip("THROW IS WORKING", `${M.throws} line end${M.throws === 1 ? "" : "s"} heard since you opened Voxology. Each one echoes that line's last word, on the beat.`, "calm")];
+  return [];
+}
+
 const LEARN = {
   pitch: {
     does: "Pitch correction (auto-tune). It hears the note you sing, picks the nearest note of your key, and pulls you onto it. Your voice's tone stays the same (no chipmunk sound); breaths and s sounds are never touched. Three modes: Natural (your voice, just in tune), Classic (the familiar auto-tune glide) and Robot (the hard, stepped trap effect). It's first in the chain, so everything after it hears the tuned voice.",
@@ -1663,7 +1671,11 @@ const LEARN = {
       "Throw: an echo on the last word of each line, on the beat, like an engineer throwing it by hand (the rest of the line stays dry). 30 - 60 % for trap hooks and ad-lib lines. It works even with Mix at 0: then only the line ends echo.",
       "Mix: keep it low (10 - 20 %) so you feel it more than hear it.",
       "Tone: lower makes the repeats darker so they sit behind the vocal."],
-    live: () => (M.bpm > 0 ? [] : [tip("NO TEMPO YET", "The delay locks to {daw}'s tempo once playback runs (120 BPM until then).", "")]) },
+    live: () => {
+      const t = M.bpm > 0 ? [] : [tip("NO TEMPO YET", "The delay locks to {daw}'s tempo once playback runs (120 BPM until then).", "")];
+      if (on("dlOn") && val("dlThrow") >= 0.05) t.push(...throwTips());
+      return t;
+    } },
   reverb: {
     does: "Puts the vocal in a space: a plate, a room, a hall or a chamber. Pre-delay keeps the start of each word dry and clear; Duck lets the tail bloom in the gaps. The low end of the reverb is cut so it never muddies the 808.",
     how: ["Type: Plate is smooth and bright (the classic vocal sound); Room is small and close, so rap stays upfront; Hall is big and smooth for sung lines; Chamber is warm and even, natural around the voice.",
@@ -1675,6 +1687,7 @@ const LEARN = {
       const t = [];
       if (val("rvMix") > 35) t.push(tip("WASHY", `Reverb Mix is ${fmtPct(val("rvMix"))}. That pushes the vocal back and blurs words.`, "calm",
         { need: "Optional: great for a dreamy effect.", steps: ["Lower Mix to 10 - 20 %, or raise Duck so the tail stays out of the words."] }));
+      if (on("rvOn") && val("rvThrow") >= 0.05 && !(on("dlOn") && val("dlThrow") >= 0.05)) t.push(...throwTips());
       return t;
     } },
   out: {

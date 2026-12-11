@@ -86,6 +86,8 @@ private:
     int hotHold = 0;                              // frames left before it falls
     float gateHold = 0.0f, essHold = 0.0f, peakHold = 0.0f, levelHold = 0.0f, inPkHold = -100.0f, outPkHold = -100.0f;
     double satResHold = 0.0, satSigHold = 0.0;
+    int throwsSeen = 0;        // line ends thrown since the window opened (Delay's Learn panel)
+    double throwWait = 0.0;    // seconds of vocal with Throw on and no line end heard
     std::array<float, vox::kDynBands> dynHold {};
     std::array<float, vox::kUnmaskBands> umHold {};
 

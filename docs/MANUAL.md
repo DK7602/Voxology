@@ -3,7 +3,7 @@
 Voxology is part of **Sonicology**: Voxology (vocals), Mixology (the mix) and Masterology (mastering), made to work
 together. In your DAW's plug-in list they are all under Sonicology.
 
-Manual for version 0.78.1. It's built into both plug-ins (the ? button) and updated with every release.
+Manual for version 0.79.0. It's built into both plug-ins (the ? button) and updated with every release.
 
 ## Install and first run
 
@@ -20,7 +20,7 @@ Close your DAW first, run it and keep the plug-ins it ticks. On a Mac it's the o
    Replace the old ones if Windows asks. (INSTALL.txt in the download has the Mac steps.)
 3. Close Cubase if it is open, then start it. Open **Studio > VST Plug-in Manager** and click **Rescan** if the new
    version does not show. Both are listed under Sonicology.
-4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.78.1**).
+4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.79.0**).
 
 Needs Windows 10 or 11 (64-bit), or macOS 11.3 or newer.
 
@@ -199,9 +199,15 @@ styles (more on Strong, less on Light), none when you aim at a reference.
 
 **Throws (Delay and Reverb)** do what engineers do by hand: an echo or a reverb wash on the **last word of each line**, while the rest of the line stays dry.
 
-- Voxology hears a line end (you sang for about a second or more, then stopped for a quarter of a second) and throws its last word into an echo at the Delay's **Time**, on the beat: the echo lands exactly where it would have if the word had been sent while you sang it. It repeats a few times, darker each time, bouncing left and right.
+- Voxology hears a line end (you sang for about a second or more, then paused: a short breath is enough) and throws its last word into an echo at the Delay's **Time**, on the beat: the echo lands exactly where it would have if the word had been sent while you sang it. It repeats a few times, darker each time, bouncing left and right.
 - **Throw** on the Delay page = how loud that echo is (100 % = as loud as the word); **Throw** on the Reverb page = a long reverb wash (its own plate) after each line. They work even with Mix at 0, and switch off with their module.
 - 30 - 60 % suits trap hooks and ad-lib lines. If you start the next line while it's still echoing, the echo steps back about 8 dB.
+- How long the pause must be is learned from your own pauses between words: a little longer than those, between about
+  0.12 s (tight hooks with only a breath between lines) and 0.25 s (a slow singer who leaves gaps between words). It
+  listens before the Compressor and Saturation, which fill the gaps in; Cleanup's Gate and Breaths make the gaps quieter
+  and help it. Since 0.79 (before, it needed a quarter-second pause, so tight hooks got no throws).
+- The Learn panel (Delay or Reverb) shows **THROW IS WORKING** with how many line ends it has heard since you opened
+  Voxology, or **NO LINE ENDS HEARD** after 12 s of singing without one, with what to change.
 - Because the end of a line is only known a quarter of a second after it, an echo due before that (a very short Time like 1/16) is skipped; the next repeat comes in at its proper level.
 
 **Dimension** adds movement and width to the finished vocal (after Voices; the delay and reverb hear the vocal without it).
@@ -740,6 +746,7 @@ KEEP PLAN or BACK TO YOURS before you save.
 | Voxology or Honey Tune doesn't show in Cubase | Check the .vst3 files are in C:\Program Files\Common Files\VST3, then Studio > VST Plug-in Manager > Rescan. Voxology is in the Vocals folder |
 | Voxology shows plain sliders instead of the honeycomb | WebView2 is missing on Windows. Install Microsoft Edge WebView2 Runtime, then reopen |
 | Auto-Edit says TRY AGAIN | It heard less than 3 seconds of voice. Play a part with singing or rapping (about 12 seconds of voice works best). If an earlier Auto-Edit worked, its settings stay on and its report stays below the warning |
+| No echo at the ends of lines (Delay's Throw) | Look at Delay's Learn panel: NO LINE ENDS HEARD means your lines run into each other. Leave a short breath between lines, or raise Cleanup's Gate Range and Breaths. For lines with no gaps at all, use Mix 15 - 20 % with Duck 10 - 20 % |
 | Saturation barely changes, even at full Drive | In a project saved before 0.78, Saturation's Learn panel says OLDER DRIVE SCALE: click USE THE NEW DRIVE SCALE. Or use Clip or Tube and a higher Mix |
 | Crackle or harsh distortion | Look at Cleanup: "clipped in!" means the recording itself is clipped. Record again with the mic gain lower |
 | Pitch sounds off-key | Check the key on the Pitch page. Send the beat to the side-chain, or pick the key under MANUAL |

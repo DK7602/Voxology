@@ -242,6 +242,7 @@ VoxWebEditor::VoxWebEditor (VoxologyAudioProcessor& p)
 
     audioProcessor.meters.satResidual.store (0.0f);
     audioProcessor.meters.satSignal.store (0.0f);
+    audioProcessor.meters.throws.store (0);
     audioProcessor.autoEdit.setEditorOpen (true);   // Auto Analyze listens while the window is open
     startTimerHz (30);
 }
@@ -360,9 +361,20 @@ void VoxWebEditor::timerCallback()
     satResHold = satResHold * 0.9 + m.satResidual.exchange (0.0f);
     satSigHold = satSigHold * 0.9 + m.satSignal.exchange (0.0f);
     const double ratio = satSigHold > 1.0e-12 ? satResHold / satSigHold : 0.0;
+    // Throws: line ends heard since the window opened, and how long the vocal has played with a Throw on and none heard.
+    {
+        const int thrown = m.throws.exchange (0);
+        throwsSeen += thrown;
+        auto value = [this] (const char* id) { auto* v = audioProcessor.parameters.getRawParameterValue (id); return v != nullptr ? v->load() : 0.0f; };
+        const bool throwing = (value ("dlOn") > 0.5f && value ("dlThrow") >= 0.05f) || (value ("rvOn") > 0.5f && value ("rvThrow") >= 0.05f);
+        if (thrown > 0 || ! throwing) throwWait = 0.0;
+        else if (m.inShort.load() > -45.0f) throwWait += 1.0 / 30.0;   // (the timer runs at 30 Hz)
+    }
 
     auto* frame = new juce::DynamicObject();
     frame->setProperty ("inShort", roundTo (m.inShort.load(), 0.1f));
+    frame->setProperty ("throws", throwsSeen);
+    frame->setProperty ("throwWait", roundTo (static_cast<float> (throwWait), 0.1f));
     frame->setProperty ("outShort", roundTo (m.outShort.load(), 0.1f));
     frame->setProperty ("inPeak", roundTo (inPkHold, 0.1f));
     frame->setProperty ("outPeak", roundTo (outPkHold, 0.1f));

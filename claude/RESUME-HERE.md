@@ -2225,3 +2225,13 @@ model -> assess first), then 8 auto throws (delay / reverb throw on the last wor
 - v0.78.1 (Beta 43, 2026-12-11, user's screenshot): Reverb's Type (Plate / Room / Hall / Chamber, 4 buttons in one row)
   ran under the Decay knob: now a 2 x 2 grid (vseg, like Delay's Time). .cell .seg buttons 1 px narrower padding (8 px),
   so Saturation's Mode no longer touches the Drive knob. Checked every module at 1280 x 800 and 800 x 500 in the preview.
+- v0.79.0 (Beta 44, 2026-12-11, the user's go: "build the throw improvement"): Delay's Throw gave no echo on the user's
+  tight hook (little space between lines). Throws (dsp/Throws.h): kQuietDb 24 -> 20; the hold (how long the quiet must
+  last) learns from the singer's pauses between words: 1.5 x wordGap (running average of gaps that didn't end a line)
+  + 20 ms, between kHoldSeconds 0.12 s and kMaxHoldSeconds 0.25 s (the old fixed hold); a fixed 0.12 s made every word
+  of testsig::vocal (120 ms word gaps) its own too-short line (0 throws). The detector hears the chain's `detect` feed
+  (after Cleanup, before the movable inserts: compressor makeup and saturation no longer fill the gaps in); the echo still
+  throws the finished vocal. Tests (test_throws.cpp): tight lines with a breath 22 dB down in 0.15 s gaps -> 6 / 6 (old:
+  0); 80 ms word dips never end a line; in the chain with FET -40 dB / +18 dB makeup -> thrown (old: 0); testsig::vocal
+  8 - 10 (old 9). Delay's (and Reverb's) Learn panel: THROW IS WORKING (count since the window opened) or NO LINE ENDS
+  HEARD after 12 s of vocal with Throw on (meters.throws, editor throwsSeen / throwWait; preview ?nothrows).

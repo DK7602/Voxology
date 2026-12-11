@@ -8,6 +8,7 @@
 //   ?failed   the next Auto-Edit fails and the report before it stays (opens with that report)
 //   ?honey    Honey Tune tunes this track: Pitch rests (?honey=shared: two tracks have this track's name)
 //   ?oldsat   a project saved before 0.78: Saturation's Drive on its older scale (the Learn panel offers the new one)
+//   ?nothrows Throw hears no line ends (Delay's Learn panel says why)
 (function () {
   if (typeof window.__JUCE__ !== "undefined") return;
   const Q = new URLSearchParams(location.search);
@@ -312,6 +313,8 @@
       rider: active("rdOn") && s("rdRange") > 0 ? +(s("rdRange") * Math.sin(t / 2)).toFixed(1) : 0,
       peakGr: active("cpOn") && s("cpPeak") < 0 ? +(-5 * word * word).toFixed(1) : 0,
       levelGr: active("cpOn") && s("cpRatio") > 1.01 ? +(-4 * word).toFixed(1) : 0,
+      // Throw: a line end every 2.5 s (?nothrows: none heard, so the Learn panel says why)
+      throws: Q.has("nothrows") ? 0 : Math.floor(t / 2.5), throwWait: Q.has("nothrows") && ((active("dlOn") && s("dlThrow") >= 0.05) || (active("rvOn") && s("rvThrow") >= 0.05)) ? +t.toFixed(1) : 0,
       satHarm: active("saOn") && s("saDrive") > 0 ? +(-42 + s("saDrive") * 3 + 2 * word).toFixed(1) : -100,
       matchDb: -1.2, bpm: 140, sr: 48000, mixology: mixology(), songStyle: song, daw, honey,
       listenNow: listen, listenWanted: listen, listenGain: listen ? 18 : 0, listenUnder: listen ? -31 : -100,

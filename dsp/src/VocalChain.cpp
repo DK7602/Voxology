@@ -122,6 +122,7 @@ void VocalChain::prepare (double sampleRate, int numChannels, bool lowLatency)
     for (auto& w : work) w.assign (kChunk, 0.0);
     for (auto& d : dryLine) d.assign (static_cast<size_t> (latencySamples() + 1), 0.0);
     mono.assign (kChunk, 0.0);
+    detect.assign (kChunk, 0.0);
     listenMix.prepare (sr);
     peaks.prepare (sr);
     for (auto& l : earlyLine) l.assign (static_cast<size_t> (pitch.latencySamples() + 1), 0.0);
@@ -352,6 +353,14 @@ void VocalChain::processChunk (int nch, int len) noexcept
         declick.process (ch.data(), nch, len, side.data());
         breaths.process (ch.data(), nch, len, side.data());
         if (lm == listen::cleanup) takenOut();
+        // Throws hear line ends here: after Cleanup (its gate and Breaths deepen the gaps), before the compressor's
+        // makeup and the saturation fill them in again.
+        for (int i = 0; i < len; ++i)
+        {
+            double s = 0.0;
+            for (int c = 0; c < nch; ++c) s += ch[static_cast<size_t> (c)][i];
+            detect[static_cast<size_t> (i)] = s / nch;
+        }
         // Beta 33: the movable inserts, in the order they play now (Voxology's own unless you moved one in the Rack).
         for (const int m : activeOrder)
         {
@@ -404,7 +413,7 @@ void VocalChain::processChunk (int nch, int len) noexcept
         dimension.process (ch.data(), nch, len);   // (the delay and reverb still hear the plain vocal)
         delay.process (mono.data(), ch.data(), nch, len);
         reverb.process (mono.data(), ch.data(), nch, len);
-        throws.process (mono.data(), ch.data(), nch, len);
+        throws.process (mono.data(), ch.data(), nch, len, detect.data());
     }
 
     // LISTEN: the take-out lined up with the vocal: the spectral stage's waits Pitch's latency, then all of it

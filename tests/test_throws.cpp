@@ -152,3 +152,89 @@ TEST_CASE ("Throws in the chain: off = untouched; Delay / Reverb off switch thei
     for (size_t i = 0; i < plain[0].size(); ++i) diff = std::max (diff, std::abs (static_cast<double> (on[0][i] - plain[0][i])));
     CHECK (diff > 0.001);
 }
+
+namespace {
+/** Tight lines (v0.79): `lineSec` of words (0.25 s, with `dipSec` dips between them), then only `gapSec` before the
+    next line, the gap filled with a breath (noise `breathDb` under the line's level, not silence). */
+std::vector<double> tightLines (double seconds, double lineSec, double gapSec, double breathDb, double dipSec = 0.04)
+{
+    std::vector<double> x (static_cast<size_t> (seconds * kSr));
+    std::mt19937 rng (9);
+    std::normal_distribution<double> w (0.0, 1.0);
+    const double period = lineSec + gapSec;
+    double ph = 0.0;
+    // the vowel's RMS is about 0.1 * 0.9: the breath sits breathDb under that
+    const double breath = 0.09 * std::pow (10.0, -breathDb / 20.0);
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const double t = std::fmod (static_cast<double> (i) / kSr, period);
+        double env = 0.0, noise = 1.0e-4;
+        if (t < lineSec)
+        {
+            const double inWord = std::fmod (t, 0.25 + dipSec);
+            env = inWord < 0.25 ? std::min ({ 1.0, inWord / 0.01, (0.25 - inWord) / 0.02 }) : 0.0;
+        }
+        else
+        {
+            const double g = t - lineSec;   // the breath: in and out over the gap
+            noise = breath * std::sin (std::numbers::pi * g / gapSec);
+        }
+        ph += 220.0 / kSr;
+        double s = 0.0;
+        for (int h = 1; h < 30; ++h) s += std::sin (2.0 * std::numbers::pi * h * ph) / h;
+        x[i] = 0.1 * env * s + noise * w (rng);
+    }
+    return x;
+}
+}
+
+TEST_CASE ("Throws (v0.79): tight lines with only a breath between them are thrown; dips between words never are", "[throws]")
+{
+    ThrowParams p;
+    p.echo = 60.0;
+    p.bpm = 124.0;
+    // 1.75 s lines, 0.15 s gaps with a breath 22 dB under the line: 6 lines in 11.4 s, the last one's end heard too.
+    const auto tight = tightLines (11.45, 1.75, 0.15, 22.0);
+    CHECK (run (tight, p).throws == 6);
+    // Word dips of 80 ms inside 2 s lines (0.6 s gaps): one throw per line, none mid-line.
+    const auto dips = tightLines (10.4, 2.0, 0.6, 40.0, 0.08);
+    CHECK (run (dips, p).throws == 4);
+}
+
+TEST_CASE ("Throws in the chain (v0.79): line ends are heard before the compressor fills the gaps in", "[throws]")
+{
+    // A hard-working compressor with lots of makeup raises the breaths between tight lines; Throws listen ahead of it.
+    const auto tight = tightLines (11.45, 1.75, 0.15, 22.0);
+    std::vector<float> xf (tight.begin(), tight.end());
+    ChainParams p;
+    p.comp = { true, 0.0, -40.0, 6.0, 18.0, 100.0, 1 };   // FET, about 15 dB of reduction, +18 dB makeup
+    p.throws.echo = 60.0;
+    p.throws.bpm = 124.0;
+    p.delay.enabled = true;
+    VocalChain chain;
+    chain.prepare (kSr, 1);
+    chain.setParams (p);
+    chain.reset();
+    int thrown = 0;
+    for (size_t s = 0; s < xf.size(); s += 512)
+    {
+        float* ch[1] { xf.data() + s };
+        chain.process (ch, 1, static_cast<int> (std::min<size_t> (512, xf.size() - s)));
+        thrown += chain.takeMeters().throws;
+    }
+    CHECK (thrown >= 5);   // (the chain's look-ahead holds back the very end of the take)
+}
+
+TEST_CASE ("Throws (v0.79): a singer who leaves 120 ms between words still has whole lines, not single words", "[throws]")
+{
+    // testsig::vocal: 4-word lines (0.25 s words, 120 ms between them), 600 ms between lines: about 10 lines in 20 s.
+    // With a fixed short hold every word would be its own (too short) line and nothing would be thrown.
+    const auto v = testsig::vocal (kSr, 20.0);
+    const std::vector<double> x (v.begin(), v.end());
+    ThrowParams p;
+    p.echo = 60.0;
+    p.bpm = 124.0;
+    const int n = run (x, p).throws;
+    CHECK (n >= 8);
+    CHECK (n <= 10);
+}

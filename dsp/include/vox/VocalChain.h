@@ -206,7 +206,7 @@ private:
     std::array<std::vector<double>, kMaxChannels> work;
     std::array<std::vector<double>, kMaxChannels> dryLine;   // latency-delayed input (bypass / A)
     int dryPos = 0;
-    std::vector<double> mono, side;
+    std::vector<double> mono, side, detect;   // detect: the vocal after Cleanup, before the dynamics (Throws' line ends)
     double outGain = 1.0, outGlide = 0.0;
     double mixB = 1.0, gainA = 1.0, gainB = 1.0, abGlide = 0.0;
     // Beta 33: the order the inserts play in now; a new order dips the inserts' output for a chunk, switches while silent,
