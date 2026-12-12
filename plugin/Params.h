@@ -24,7 +24,7 @@ namespace VoxParams
         ids.addArray ({ "dsAmount", "dsSens", "dsFreq", "rdTarget", "rdRange",
                         "cpPeak", "cpThr", "cpRatio", "cpMakeup", "cpMix", "saDrive", "saMix", "saAir",
                         "dbAmount", "dbWidth", "dmAmount", "dmRate", "dmWidth", "dlFeedback", "dlMix", "dlTone", "dlDuck", "dlThrow",
-                        "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "rvThrow", "outGain", "outCeil", "umAmount" });
+                        "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "rvThrow", "outGain", "outCeil", "umAmount", "inGain" });
         return ids;
     }
     inline juce::StringArray toggleIds()
@@ -230,6 +230,8 @@ namespace VoxParams
         }
 
         slider ("outGain", "Output", NormalisableRange<float> (-24.0f, 24.0f, 0.1f), 0.0f, "dB", dbText);
+        // v0.80: the vocal's level into Voxology (Auto-Edit turns it down when the take comes in over the top of the meter).
+        slider ("inGain", "Input", NormalisableRange<float> (static_cast<float> (vox::kMinInputDb), static_cast<float> (vox::kMaxInputDb), 0.1f), 0.0f, "dB", dbText);
         {
             StringArray modes;
             for (auto* m : vox::kPeakModeNames) modes.add (m);
@@ -314,6 +316,7 @@ namespace VoxParams
         set ("rvDuck", static_cast<float> (p.reverb.duck));
         set ("rvType", static_cast<float> (p.reverb.type));
         set ("outGain", static_cast<float> (p.outputDb));
+        set ("inGain", static_cast<float> (p.inputDb));
     }
 
     /** Reads the current values (lock-free; safe on the audio thread once attached). */
@@ -392,6 +395,7 @@ namespace VoxParams
             p.throws.echo = d (dlThrow);
             p.throws.wash = d (rvThrow);
             p.outputDb = d (outGain);
+            p.inputDb = d (inGain);
             p.peakMode = idx (outPeaks, vox::kPeakModes - 1);
             p.ceilingDb = d (outCeil);
         }
@@ -421,7 +425,7 @@ namespace VoxParams
                         dqSens, dqSmooth, dsOn, dsAmount, dsSens, dsFreq, rdOn, rdTarget, rdRange, rdSpeed, cpOn,
                         cpPeak, cpThr, cpRatio, cpMakeup, cpMix, saOn, saMode, saDrive, saMix, dbOn, dbAmount, dmOn,
                         dmMode, dmAmount, dmRate, dmWidth, dlOn, dlTime, dlFeedback, dlMix, dlTone, dlDuck, dlPing,
-                        rvOn, rvDecay, rvPredelay, rvMix, rvTone, rvDuck, dlThrow, rvThrow, outGain, cpStyle, saAir, dlChar, rvType, outPeaks, outCeil, clMode, saScale, idCount };
+                        rvOn, rvDecay, rvPredelay, rvMix, rvTone, rvDuck, dlThrow, rvThrow, outGain, cpStyle, saAir, dlChar, rvType, outPeaks, outCeil, clMode, saScale, inGain, idCount };
         static constexpr std::array<const char*, idCount> kIds { "bypass", "listenA", "ptOn", "ptAmount", "ptKey",
             "ptScale", "ptSpeed", "ptHumanize", "ptFormant", "ptMode", "ptVibrato", "ptTranspose", "hv1", "hv2",
             "hvLevel", "hvFormant", "hvStack", "hvMidi", "hvCrew", "dbWidth", "clOn", "clLowCut", "clGateThr",
@@ -430,7 +434,7 @@ namespace VoxParams
             "cpPeak", "cpThr", "cpRatio", "cpMakeup", "cpMix", "saOn", "saMode", "saDrive", "saMix", "dbOn",
             "dbAmount", "dmOn", "dmMode", "dmAmount", "dmRate", "dmWidth", "dlOn", "dlTime", "dlFeedback", "dlMix",
             "dlTone", "dlDuck", "dlPing", "rvOn", "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "dlThrow",
-            "rvThrow", "outGain", "cpStyle", "saAir", "dlChar", "rvType", "outPeaks", "outCeil", "clMode", "saScale" };
+            "rvThrow", "outGain", "cpStyle", "saAir", "dlChar", "rvType", "outPeaks", "outCeil", "clMode", "saScale", "inGain" };
         float v (Id id) const noexcept { return ptr[static_cast<size_t> (id)]->load(); }
 
         std::array<std::atomic<float>*, idCount> ptr {};

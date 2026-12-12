@@ -68,7 +68,12 @@ struct AutoEditSettings
     bool honeyTunesTrack = false;         // Honey Tune tunes this track: Pitch rests there (Auto-Edit leaves it as it is)
     const std::atomic<bool>* cancel = nullptr;  // set it (another thread) to stop early: the plug-in is closing (result: not ok)
     bool allowAi = true;                  // Noise / Room by the AI (Cleanup's AI mode) when the take needs them; false: the classic reducer
+    bool setInput = true;                 // v0.80: a take over the top of the meter: turn Input down first (kInputAimDb) and set the rest
+                                          // for that level. false: the audio already went through Input (Auto Analyze's checks)
 };
+
+/** v0.80: where Auto-Edit's Input puts the loudest peak of a take that came in over the top of the meter (dBFS). */
+inline constexpr double kInputAimDb = -6.0;
 
 /** One explained decision: which module and control, the value chosen and why (plain language). */
 struct AutoEditReason

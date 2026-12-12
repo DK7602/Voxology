@@ -294,7 +294,9 @@ void VoxologyAudioProcessor::publishSuite()
         // What the last Auto-Edit heard in the recording itself: Mixology's tools say fix it first. Once the vocal
         // has come in for 20 s with no overs and no clipped stretch since that report, it was fixed at the source
         // (clip gain lowered): no longer told.
-        v.recordedPeakDb = autoEdit.recordedPeakDb();
+        // (the recording's own peak, then Voxology's Input: TURN INPUT DOWN or Mixology's FIX IT clears it at once)
+        v.recordedPeakDb = autoEdit.recordedPeakDb() <= -99.0f ? autoEdit.recordedPeakDb()
+                                                               : autoEdit.recordedPeakDb() + parameters.getRawParameterValue ("inGain")->load();
         v.clippedSpots = static_cast<std::uint32_t> (std::max (0, autoEdit.recordedClippedSpots()));
         const int runs = meters.clipRuns.load(), overs = meters.overs.load();
         if (v.recordedPeakDb != seenRecordedPeak || static_cast<int> (v.clippedSpots) != seenRecordedSpots
@@ -339,8 +341,43 @@ std::string VoxologyAudioProcessor::rackLock() const
     }
 }
 
+std::string VoxologyAudioProcessor::fixInput()
+{
+    // v0.80 TURN INPUT DOWN / Mixology's FIX IT: a vocal coming in over the top of the meter goes through Input at a level
+    // whose loudest peak is about kInputAimDb, and the level-bound settings move with it (vox::withInput): the same
+    // sound, only at a normal level from the start. Message thread.
+    if (isBeatMode()) return "This Voxology is in BEAT mode: Input is for the vocal chain.";
+    const float heard = rawPeakSinceFix.load(), recorded = autoEdit.recordedPeakDb();
+    const double rawPeak = heard > -99.0f ? heard : recorded;   // what came in lately (Pre-Gain may have changed since Auto-Edit)
+    if (rawPeak <= -99.0) return "Voxology hasn't heard this vocal yet: play it, then try again.";
+    vox::ChainParams now;
+    reader.read (now, hostBpm.load());
+    if (rawPeak + now.inputDb <= 0.0) return {};   // already under the top of the meter
+    const double inputDb = std::clamp (std::round ((vox::kInputAimDb - rawPeak) * 2.0) / 2.0, vox::kMinInputDb, 0.0);
+    const auto to = vox::withInput (now, inputDb);
+    auto set = [this] (const char* id, double v)
+    {
+        if (auto* p = parameters.getParameter (id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (static_cast<float> (v)));
+            p->endChangeGesture();
+        }
+    };
+    set ("clGateThr", to.cleanup.gateThrDb);
+    set ("rdTarget", to.rider.targetDb);
+    set ("cpPeak", to.comp.peakThrDb);
+    set ("cpThr", to.comp.thrDb);
+    set ("saDrive", to.saturation.driveDb);
+    set ("inGain", to.inputDb);
+    rawPeakSinceFix.store (-100.0f);
+    return {};
+}
+
 std::string VoxologyAudioProcessor::applyRack (const rack::Request& r)
 {
+    if (r.change == rack::Change::coach && r.control == "fixinput")
+        return fixInput();   // v0.80: Mixology's FIX IT (FIX THIS FIRST: recorded too hot)
     if (r.change == rack::Change::coach)
     {
         // The Coach (ANALYZE & BUILD): Auto-Edit's plan, kept until APPLY (AutoEditController::startPlan).
@@ -1002,9 +1039,13 @@ void VoxologyAudioProcessor::processAnyPrecision (juce::AudioBuffer<Sample>& buf
     outputTap.push (buffer.getArrayOfReadPointers(), nch, n);
 
     auto clampDb = [] (double v) { return static_cast<float> (std::isfinite (v) ? juce::jmax (v, -100.0) : -100.0); };
-    meters.inShort.store (clampDb (inMeter.shortTermLufs()));
+    // v0.80: IN reads the vocal after Input (what Voxology works with); the raw level is kept for TURN INPUT DOWN.
+    const double inTrimDb = isBeatMode() ? 0.0 : std::clamp (chainParams.inputDb, vox::kMinInputDb, vox::kMaxInputDb);
+    const double rawPeakDb = inputPeak > 0.0 ? 20.0 * std::log10 (inputPeak) : -100.0;
+    holdMax (rawPeakSinceFix, clampDb (rawPeakDb));
+    meters.inShort.store (clampDb (inMeter.shortTermLufs() + inTrimDb));
     meters.outShort.store (clampDb (outMeter.shortTermLufs()));
-    holdMax (meters.inPeak, clampDb (inputPeak > 0.0 ? 20.0 * std::log10 (inputPeak) : -100.0));
+    holdMax (meters.inPeak, clampDb (inputPeak > 0.0 ? rawPeakDb + inTrimDb : -100.0));
     double outPeak = 0.0;
     for (int c = 0; c < nch; ++c) outPeak = juce::jmax (outPeak, static_cast<double> (buffer.getMagnitude (c, 0, n)));
     holdMax (meters.outPeak, clampDb (outPeak > 0.0 ? 20.0 * std::log10 (outPeak) : -100.0));
@@ -1033,7 +1074,7 @@ void VoxologyAudioProcessor::processAnyPrecision (juce::AudioBuffer<Sample>& buf
     rackMeters.rider.store (static_cast<float> (m.riderDb));
     holdMin (rackMeters.peakGr, static_cast<float> (m.peakGrDb));
     holdMin (rackMeters.levelGr, static_cast<float> (m.levelGrDb));
-    holdMax (rackMeters.inPeak, clampDb (inputPeak > 0.0 ? 20.0 * std::log10 (inputPeak) : -100.0));
+    holdMax (rackMeters.inPeak, clampDb (inputPeak > 0.0 ? rawPeakDb + inTrimDb : -100.0));
     holdMax (rackMeters.outPeak, clampDb (outPeak > 0.0 ? 20.0 * std::log10 (outPeak) : -100.0));
     lastAudioMs.store (suite::nowMs(), std::memory_order_relaxed);
     addTo (meters.satResidual, static_cast<float> (m.satResidual));

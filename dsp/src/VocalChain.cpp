@@ -164,6 +164,7 @@ void VocalChain::reset() noexcept
     clearListenLines();
     denoise.setListen (0);
     outGain = fromDb (params.outputDb);
+    inGain = fromDb (std::clamp (params.inputDb, kMinInputDb, kMaxInputDb));
     mixB = (params.bypass || params.listenOriginal) ? 0.0 : 1.0;
     gainA = fromDb (params.gainOriginalDb);
     gainB = fromDb (params.gainProcessedDb);
@@ -274,7 +275,19 @@ void VocalChain::processChunk (int nch, int len) noexcept
         if (++dryPos >= dlen) dryPos = 0;
     }
 
-    // The incoming vocal: clipped or too hot? (read-only, for the tips)
+    // v0.80 Input: the vocal's level into the chain (after the dry copy: bypass and A stay untouched). Glides over the chunk.
+    {
+        const double target = fromDb (std::clamp (params.inputDb, kMinInputDb, kMaxInputDb)), from = inGain;
+        if (from != target || target != 1.0)
+            for (int i = 0; i < len; ++i)
+            {
+                const double g = from + (target - from) * static_cast<double> (i + 1) / len;
+                for (int c = 0; c < nch; ++c) ch[static_cast<size_t> (c)][i] *= g;
+            }
+        inGain = target;
+    }
+
+    // The incoming vocal (after Input): clipped or too hot? (read-only, for the tips)
     clipWatch.process (ch.data(), nch, len);
 
     // LISTEN (monitoring only): which module's take-out is formed this chunk. Only while you hear B (the processed
@@ -526,6 +539,19 @@ std::vector<std::vector<float>> VocalChain::render (const std::vector<std::vecto
             }
     }
     return out;
+}
+
+ChainParams withInput (ChainParams p, double inputDb) noexcept
+{
+    inputDb = std::clamp (inputDb, kMinInputDb, kMaxInputDb);
+    const double shift = inputDb - p.inputDb;
+    p.inputDb = inputDb;
+    p.cleanup.gateThrDb = std::clamp (p.cleanup.gateThrDb + shift, -80.0, -20.0);
+    p.rider.targetDb = std::clamp (p.rider.targetDb + shift, -40.0, -6.0);
+    if (p.comp.peakThrDb < -0.05) p.comp.peakThrDb = std::clamp (p.comp.peakThrDb + shift, -40.0, -0.1);   // (0 = Peak off)
+    if (p.comp.ratio > 1.0) p.comp.thrDb = std::clamp (p.comp.thrDb + shift, -60.0, 0.0);
+    if (p.saturation.driveDb >= 0.05) p.saturation.driveDb = std::clamp (p.saturation.driveDb - shift, 0.05, Saturation::kMaxDriveDb);
+    return p;
 }
 
 } // namespace vox

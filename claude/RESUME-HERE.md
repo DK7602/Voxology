@@ -2235,3 +2235,18 @@ model -> assess first), then 8 auto throws (delay / reverb throw on the last wor
   0); 80 ms word dips never end a line; in the chain with FET -40 dB / +18 dB makeup -> thrown (old: 0); testsig::vocal
   8 - 10 (old 9). Delay's (and Reverb's) Learn panel: THROW IS WORKING (count since the window opened) or NO LINE ENDS
   HEARD after 12 s of vocal with Throw on (meters.throws, editor throwsSeen / throwWait; preview ?nothrows).
+- v0.80.0 (Beta 46, 2026-12-12, the user: "yes build the Voxology input knob fix"; their four vocal tracks came in
+  +7.8 to +11.1 dB): Input. ChainParams::inputDb (kMinInputDb -30 .. kMaxInputDb +12), applied in processChunk after
+  the dry copy (bypass and A untouched), gliding over the chunk; ClipWatch and everything after hear it. Parameter
+  "inGain" (Output page, first knob; Rack's vox.output "Input"; not in My Chains: ChainLibrary session list). IN meter
+  and the Rack's in-peak read after Input. Auto-Edit (autoEdit() wrapper): a take whose sample peak is over 0 dBFS is
+  scaled to kInputAimDb (-6) first, listenAndDecide runs on that, params.inputDb set, note "INPUT TURNED DOWN" (no TOO
+  HOT note: analysis.peakDb is after Input), reason "out / Input". AutoEditSettings::setInput false for Auto Analyze's
+  checks (AutoEditController::launchCheck scales the capture by the current Input first, as the baseline was measured).
+  Report analysis "inputDb": recordedPeak (to Mixology) = peakDb - inputDb, and publishSuite adds the current Input.
+  vox::withInput (VocalChain.h): Input + gate threshold / Rider target / Compressor Peak (unless off) and Threshold
+  (ratio > 1) shifted, Saturation Drive the other way. VoxologyAudioProcessor::fixInput(): from rawPeakSinceFix (or the
+  report's peak) to -6 dB peaks via withInput; the TOO HOT card's TURN INPUT DOWN (native fixInput) and the Rack coach
+  request "fixinput" (Mixology 0.43's FIX IT). Tests: test_chain.cpp [input] (Input -10 dB = -10 dB out; withInput's
+  difference > 30 dB under the vocal), test_autoedit.cpp (+8 dB take -> Input -14, settings as for the same take at
+  -6 dB). Preview: TURN INPUT DOWN in the mock moves the knobs.

@@ -137,7 +137,7 @@ window.addEventListener("keydown", (e) => { if (e.key === "Escape" && !manual.hi
 const NOTES_C = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const SLIDERS = ["ptAmount", "ptSpeed", "ptHumanize", "ptFormant", "ptVibrato", "ptTranspose", "hvLevel", "hvFormant", "hvCrew", "clLowCut", "clGateThr", "clGateRange", "clPops", "clBreath", "clNoise", "clRoom", "clClicks", "dsAmount", "dsSens", "dsFreq", "rdTarget", "rdRange",
   "cpPeak", "cpThr", "cpRatio", "cpMakeup", "cpMix", "saDrive", "saMix", "saAir", "dbAmount", "dbWidth", "dmAmount", "dmRate", "dmWidth",
-  "dlFeedback", "dlMix", "dlTone", "dlDuck", "dlThrow", "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "rvThrow", "outGain", "outCeil", "umAmount",
+  "dlFeedback", "dlMix", "dlTone", "dlDuck", "dlThrow", "rvDecay", "rvPredelay", "rvMix", "rvTone", "rvDuck", "rvThrow", "outGain", "outCeil", "umAmount", "inGain",
   ...[1, 2, 3, 4, 5].flatMap((b) => ["eqGain" + b, "eqFreq" + b]), "dqSens", "dqSmooth", ...[1, 2, 3, 4].flatMap((b) => ["dqCut" + b, "dqFreq" + b])];
 const PT_RM = NOTES_C.map((_, k) => "ptRm" + k);
 const TOGGLES = [...PT_RM, "recMode", "bypass", "listenA", "levelMatch", "ptOn", "clOn", "eqOn", "dqOn", "dsOn", "rdOn", "cpOn", "saOn", "dbOn", "dlOn", "dlPing", "rvOn", "hvMidi", "dmOn"];
@@ -728,13 +728,15 @@ const MODULES = [
     } },
   { key: "out", name: "OUTPUT", onId: null, what: "final level into your mix",
     cells: () => [
+      knob("inGain", "Input", "level coming in", fmtSigned, 0, true),   // v0.80: Auto-Edit turns it down for a too-hot take
       knob("outGain", "Output", "level", fmtSigned, 0, true),
       seg("outPeaks", "Peaks", "past the ceiling", PEAK_MODES),
       knob("outCeil", "Ceiling", "highest peak", fmtDb, -1),
       meter("Out Peak", "loudest sample", () => M.outPeak, 60, true, (v) => (v <= -99 ? "−inf" : fmtDb(v)), -60),
     ],
     stat: () => {
-      const peaks = choice("outPeaks");   // (short: it has to fit the cell)
+      const peaks = choice("outPeaks"), input = val("inGain");   // (short: it has to fit the cell)
+      if (Math.abs(input) >= 0.05) return [`input ${fmtNum(input, 1)} dB`, true];
       return [fmtSigned(val("outGain")) + (peaks ? ` · ${PEAK_MODES[peaks].toLowerCase()}` : ""), Math.abs(val("outGain")) >= 0.05 || peaks > 0];
     } },
 ];
@@ -1420,10 +1422,30 @@ function inputTips() {
     { need: "Yes if you hear crackle on loud words.", steps: ["Zoom in on the vocal's {daw:clip} in {daw}: flat tops mean it was recorded too hot. Re-record with the loudest words peaking around -10 dB.",
       "No flat tops in the {daw:clip}? Then something before Voxology on this track clips it (a plug-in above Voxology, or a bounce made through a limiter).",
       "Then press AUTO-EDIT again: the gate, Rider and Compressor are set for the level it heard."] }));
-  if (M.hotPeak > 0.05) t.push(tip("TOO HOT", `The vocal reaches +${fmtNum(M.hotPeak, 1)} dB coming in: over the top of the meter. {daw} doesn't clip inside the mix, but a limiter later (like one on the {daw:master} channel) has to squash it hard, and that crackles.`, "warn",
-    { need: "Yes. Leave room for the rest of the chain.", steps: ["Lower the vocal's clip gain (or the plug-in above Voxology) until the loudest words peak around -6 dB here. In {daw}: {daw:clipGain}.", "Check your {daw:master} limiter only shaves 1 - 3 dB.", "Then press AUTO-EDIT again: the gate, Rider and Compressor are set for the level it heard."] }));
+  if (M.hotPeak > 0.05) {
+    const hot = tip("TOO HOT", `The vocal reaches +${fmtNum(M.hotPeak, 1)} dB coming in: over the top of the meter. {daw} doesn't clip inside the mix, but a limiter later (like one on the {daw:master} channel) has to squash it hard, and that crackles.`, "warn",
+      { need: "Yes. Leave room for the rest of the chain.", steps: ["Quickest: click TURN INPUT DOWN. Voxology's Input (on the Output page) brings the loudest words to about -6 dB and moves the gate, Rider, Compressor and Saturation with it, so it sounds the same.",
+        "Or at the source (a little better: {daw}'s meters then read right too): lower the vocal's clip gain (or the plug-in above Voxology) until the loudest words peak around -6 dB here. In {daw}: {daw:clipGain}. Then press AUTO-EDIT again.",
+        "Check your {daw:master} limiter only shaves 1 - 3 dB."] });
+    // v0.80: one click (the level-bound settings move with Input: the same sound, at a normal level)
+    const row = el("div", "aa-row");
+    const b = el("button", "chip on", "TURN INPUT DOWN");
+    b.type = "button";
+    b.addEventListener("click", async () => {
+      await fixInputNow();
+      for (const id of [...stickyTips.keys()]) if (id.endsWith("|TOO HOT")) stickyTips.delete(id);
+      M.hotPeak = -100;
+      refreshHive(); renderLearn();
+    });
+    row.append(b);
+    hot.append(row);
+    t.push(hot);
+  }
   return t;
 }
+
+// v0.80 TURN INPUT DOWN (the TOO HOT card)
+const fixInputNow = Juce.getNativeFunction("fixInput");
 
 // Honey Tune on this track: frame.honey = { here, ambiguous, resting, anyway } (null: no Honey Tune on a track with this
 // name). One tuner at a time: Pitch rests while Honey Tune tunes the track, unless you click TUNE HERE ANYWAY (saved).

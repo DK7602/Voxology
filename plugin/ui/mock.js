@@ -30,7 +30,7 @@
     saDrive: lin(0, 18, Q.has("oldsat") ? 12.9 : 0), saMix: lin(0, 100, 50), saAir: lin(0, 100, 0), dbAmount: lin(0, 100, 0), dbWidth: lin(0, 100, 70),
     dlFeedback: lin(0, 90, 25), dlMix: lin(0, 100, 0), dlTone: centre(1000, 16000, 4000, 6000, 10), dlDuck: lin(0, 100, 50),
     rvDecay: centre(0.3, 8, 1.5, 1.6, 0.01), rvPredelay: lin(0, 200, 20, 1), rvMix: lin(0, 100, 0), rvTone: centre(2000, 16000, 6000, 7000, 10),
-    rvDuck: lin(0, 100, 30), outGain: lin(-24, 24, 0), outCeil: lin(-6, 0, -1), umAmount: lin(0, 100, 50),
+    rvDuck: lin(0, 100, 30), outGain: lin(-24, 24, 0), inGain: lin(-30, 12, 0), outCeil: lin(-6, 0, -1), umAmount: lin(0, 100, 50),
   };
   [[80, 400, 180], [150, 800, 300], [500, 2000, 900], [2000, 8000, 4000], [6000, 18000, 12000]].forEach(([lo, hi, def], i) => {
     sliders["eqGain" + (i + 1)] = lin(-12, 12, 0);
@@ -180,10 +180,11 @@
   const honey = Q.has("honey") ? { here: true, ambiguous: Q.get("honey") === "shared", resting: Q.get("honey") !== "shared", anyway: false } : null;
   const song = hostile ? { key: "<script>", name: H[0], from: 2, version: 1, vocalMine: false, suggest: 99 } : { key: "hiphop.gfunk", name: "Hip Hop - G-Funk", from: 2, version: 1, vocalMine: false, suggest: 1 };
   let listen = 0;   // LISTEN (setListen)
+  let hotIn = 3.4;   // the vocal's peak coming in (TURN INPUT DOWN brings it to -6 dB)
   window.__JUCE__ = {
     initialisationData: {
       __juce__platform: [], __juce__functions: ["startAutoEdit", "cancelAutoEdit", "undoAutoEdit", "getAutoEditReport", "getAutoAnalyze", "setAutoAnalyze", "applyAutoAnalyze", "dismissAutoAnalyze", "chooseReference", "clearReference", "getReference", "listReferences", "selectReference", "deleteReference", "getUnmaskSources", "setUnmaskSource", "getUiRed", "setUiRed", "pickStyle", "setVocalStyleMine", "pickDaw", "setPitchAnyway",
-        "setReferenceSplit", "listChains", "getChainName", "saveChain", "loadChain", "deleteChain", "getRack", "getRackTheme", "setRackTheme", "rackRequest", "rackAnswer", "rackWindow", "setListen"],
+        "setReferenceSplit", "listChains", "getChainName", "saveChain", "loadChain", "deleteChain", "getRack", "getRackTheme", "setRackTheme", "rackRequest", "rackAnswer", "rackWindow", "setListen", "fixInput"],
       __juce__registeredGlobalEventIds: [], __juce__sliders: Object.keys(sliders), __juce__toggles: Object.keys(toggles), __juce__comboBoxes: Object.keys(combos),
     },
     postMessage(message) {
@@ -229,6 +230,10 @@
         if (payload.name === "pickStyle") Object.assign(song, { key: payload.params[0], name: payload.params[1], from: 1, version: song.version + 1 });
         if (payload.name === "setVocalStyleMine") song.vocalMine = !!payload.params[0];
         if (payload.name === "setPitchAnyway" && honey) { honey.anyway = !!payload.params[0]; honey.resting = !honey.anyway && !honey.ambiguous; }
+        if (payload.name === "fixInput") {   // TURN INPUT DOWN: the 3.4 dB peak to -6 dB, the level-bound knobs moved with it
+          if (hotIn > 0) { const d = -6 - hotIn; setSlider("inGain", d); for (const k of ["clGateThr", "rdTarget", "cpThr"]) setSlider(k, sliders[k].value + d); if (sliders.cpPeak.value < -0.05) setSlider("cpPeak", sliders.cpPeak.value + d); if (sliders.saDrive.value >= 0.05) setSlider("saDrive", Math.min(18, sliders.saDrive.value - d)); hotIn = -100; }
+          result = "";
+        }
         if (payload.name === "pickDaw") Object.assign(daw, { key: payload.params[0] || "cubase", picked: !!payload.params[0], from: 1 });
         if (payload.name === "setAutoAnalyze") { aa.on = !!payload.params[0]; if (!aa.on) { aa.needs = []; aa.checks = 0; aa.time = ""; } aa.version++; }
         if (payload.name === "applyAutoAnalyze" || payload.name === "dismissAutoAnalyze") {
@@ -297,7 +302,7 @@
       inShort: +(-24 + 2 * Math.sin(t / 3)).toFixed(1), outShort: +(-23 + 2 * Math.sin(t / 3) + s("outGain")).toFixed(1),
       inPeak: +(level + 9).toFixed(1), outPeak: +(level + 8 + s("outGain")).toFixed(1),
       pops: active("clOn") && s("clPops") > 0 && word > 0.05 && word < 0.2 ? +(-s("clPops") / 100 * 18).toFixed(1) : 0,
-      clipNow: 2, clipTotal: 42, overNow: 0, hotPeak: 3.4,
+      clipNow: 2, clipTotal: 42, overNow: 0, hotPeak: hotIn > -99 ? hotIn : -12,
       breath: active("clOn") && s("clBreath") > 0 && !sing ? -s("clBreath") : 0,
       smooth: active("dqOn") && s("dqSmooth") > 0 && sing ? +(-s("dqSmooth") / 100 * 4 * word).toFixed(1) : 0,
       click: active("clOn") && s("clClicks") > 0 && Math.random() < 0.05 ? -s("clClicks") * 0.2 : 0,

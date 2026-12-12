@@ -7,7 +7,8 @@ juce::File ChainLibrary::folder()
 
 bool ChainLibrary::inChain (const juce::String& id)
 {
-    static const juce::StringArray session { "recMode", "bypass", "listenA", "levelMatch", "aeStyle", "aeIntensity", "mode", "umAmount", "umFocus" };
+    static const juce::StringArray session { "recMode", "bypass", "listenA", "levelMatch", "aeStyle", "aeIntensity", "mode", "umAmount", "umFocus",
+                                             "inGain" };   // (Input follows the take, not the voice: never in a chain)
     return ! session.contains (id);
 }
 

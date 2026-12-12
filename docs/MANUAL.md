@@ -3,7 +3,7 @@
 Voxology is part of **Sonicology**: Voxology (vocals), Mixology (the mix) and Masterology (mastering), made to work
 together. In your DAW's plug-in list they are all under Sonicology.
 
-Manual for version 0.79.0. It's built into both plug-ins (the ? button) and updated with every release.
+Manual for version 0.80.0. It's built into both plug-ins (the ? button) and updated with every release.
 
 ## Install and first run
 
@@ -20,7 +20,7 @@ Close your DAW first, run it and keep the plug-ins it ticks. On a Mac it's the o
    Replace the old ones if Windows asks. (INSTALL.txt in the download has the Mac steps.)
 3. Close Cubase if it is open, then start it. Open **Studio > VST Plug-in Manager** and click **Rescan** if the new
    version does not show. Both are listed under Sonicology.
-4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.79.0**).
+4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.80.0**).
 
 Needs Windows 10 or 11 (64-bit), or macOS 11.3 or newer.
 
@@ -105,7 +105,7 @@ Every knob:
 | 10 | Dimension | Movement and width: chorus, flanger or phaser | Mode (Chorus, Flanger, Phaser), Amount, Speed, Width |
 | 11 | Delay | Echoes locked to the song's tempo | Character (Clean, Tape, Analog), Time (note value), Feedback, Mix, Tone, Duck (quiet while you sing), Ping-Pong, Throw (an echo on each line's last word) |
 | 12 | Reverb | A space for the voice: plate, room, hall or chamber | Type (Plate, Room, Hall, Chamber), Decay, Pre-delay (keeps words clear), Mix, Tone, Duck (blooms in the gaps), Throw (a wash after each line) |
-| 13 | Output | Final level into your mix, and its loudest moments kept under a ceiling | Output gain, Peaks (Off, Clip, Limit), Ceiling |
+| 13 | Output | The level coming in (Input), the final level into your mix, and its loudest moments kept under a ceiling | Input, Output gain, Peaks (Off, Clip, Limit), Ceiling |
 
 **Pitch: which mode for which sound.**
 
@@ -269,6 +269,15 @@ How to read a warning card:
 - **Red card** = worth your attention (for example CLIPPED RECORDING).
 - **Blue card** = calm: optional or just information. In red mode (logo clicked) these turn red too.
 - Every card answers **"Do I need to fix it?"** and then gives numbered steps. If the answer is "No" or "Optional", you can ignore it.
+- **Input (since 0.80, on the Output page)**: the vocal's level into Voxology, before everything else (bypass and A still
+  play the vocal as it came in). A take that comes in over the top of the meter (TOO HOT) gets it turned down by itself:
+  Auto-Edit sets Input so the loudest words peak around -6 dB, then sets everything else for that level, and its report
+  says **INPUT TURNED DOWN**. Already fixed at the source (clip gain or Pre-Gain lowered)? Then Auto-Edit leaves Input at
+  0. The TOO HOT card has a **TURN INPUT DOWN** button: one click sets Input and moves the gate's threshold, the Rider's
+  target, the Compressor's Peak and Threshold and Saturation's Drive with it, so the vocal sounds the same, only at a
+  normal level (Mixology's **FIX IT** does the same on every vocal it lists). IN at the bottom reads the level after
+  Input. Fixing it at the source is still a little better: your DAW's own meters then read right too. Input isn't saved
+  in My Chains (it follows the take, not the voice).
 - A card that has you change the vocal's level (TOO HOT, QUIET RECORDING, ONE-SIDED TRACK, CLIPPED RECORDING) ends with **press AUTO-EDIT again**: the gate, Rider and Compressor are set for the level Auto-Edit heard, so after a clip-gain change the gate would cut words and the compressor stop working. Voxology's Output keeps your vocal at the level it came in, so a quiet recording stays quiet: turn its clip gain up, then run Auto-Edit again.
 
 ## My Chains: your setup, on every song
@@ -533,6 +542,8 @@ finished mix into the master. In the same Cubase project they tell each other wh
 - **Recorded too hot?** When Auto-Edit finds the vocal clipped or over the top of the meter in the recording itself,
   Voxology tells Mixology: its Auto Mix, Balance, Polish and Vocal Pocket then say "fix this first" above their changes
   (lower the clip gain, press AUTO-EDIT in Voxology again, then let Mixology hear it again), because their level moves depend on it.
+  Since 0.80 Mixology's box has a **FIX IT** button: it turns Input down in each of those Voxologys (TURN INPUT DOWN),
+  and a vocal Input has turned down is no longer reported too hot.
 - **One DAW for all three**: the DAW in the bottom bar is shared the same way as the song style.
 - **One song style for all three**: pick the song's genre and style in **Mixology or Masterology** (the list of 75).
   Voxology knows it within a second, also after you reopen the project; there's no song picker in Voxology itself,

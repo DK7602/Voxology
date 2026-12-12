@@ -2450,7 +2450,33 @@ AutoEditResult autoEdit (const std::vector<std::vector<float>>& audio, double sr
     try
     {
         const CancelScope scope (settings.cancel);
-        return listenAndDecide (audio, sr, settings);
+        // v0.80 Input: a take over the top of the meter is turned down first (its loudest peak to kInputAimDb), and
+        // everything else is set for that level, as if its clip gain had been lowered.
+        double peak = 0.0;
+        for (const auto& ch : audio)
+            for (float v : ch) peak = std::max (peak, static_cast<double> (std::abs (v)));
+        const double peakDb = peak > 0.0 ? 20.0 * std::log10 (peak) : -120.0;
+        if (! settings.setInput || peakDb <= 0.0)
+            return listenAndDecide (audio, sr, settings);
+        const double inputDb = std::clamp (std::round ((kInputAimDb - peakDb) * 2.0) / 2.0, kMinInputDb, 0.0);
+        const auto gain = static_cast<float> (std::pow (10.0, inputDb / 20.0));
+        auto down = audio;
+        for (auto& ch : down)
+            for (auto& v : ch) v *= gain;
+        AutoEditResult r = listenAndDecide (down, sr, settings);
+        if (r.ok)
+        {
+            r.params.inputDb = inputDb;
+            r.notes.insert (r.notes.begin(),
+                "INPUT TURNED DOWN: your vocal reaches +" + db (peakDb) + " coming in, over the top of the meter. Voxology's Input (on the Output page) turns it down "
+                + db (-inputDb) + ", so the loudest words peak around " + db (kInputAimDb) + " and the gate, Rider, Compressor and Saturation all work at a normal level."
+                "\nNEED: No. Voxology handles it."
+                "\nSTEP: Optional, a little better (then {daw}'s own meters read right too): lower the vocal's clip gain or Pre-Gain in {daw} until the loudest "
+                "words peak around " + db (kInputAimDb) + ", then press AUTO-EDIT again (Input goes back to 0).");
+            r.reasons.push_back ({ "out", "Input", signedDb (inputDb),
+                "Your vocal reaches +" + db (peakDb) + " coming in. Input turns it down so the loudest words peak around " + db (kInputAimDb) + " inside Voxology." });
+        }
+        return r;
     }
     catch (const Cancelled&)
     {

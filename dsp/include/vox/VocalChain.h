@@ -48,6 +48,8 @@ struct ChainParams
     DelayParams delay;
     ReverbParams reverb;
     double outputDb = 0.0;
+    double inputDb = 0.0;        // v0.80 Input: the vocal's level into Voxology (kMinInputDb .. kMaxInputDb; Auto-Edit turns it down
+                                 // when the recording comes in too hot). Bypass and A hear the untouched input.
     int peakMode = 0;            // the Output's PEAKS: PeakMode (OutputPeaks.h): Off, Clip, Limit
     double ceilingDb = -1.0;     // ... and its Ceiling (dBFS)
     bool bypass = false;      // whole plug-in off (delayed dry, so the timing never jumps)
@@ -56,6 +58,14 @@ struct ChainParams
     int listenMode = listen::off;   // LISTEN (monitoring only, never offline): hear what one module takes out (Listen.h)
     InsertOrder order { 2, 3, 4, 5, 6, 7 };   // Beta 33: the movable inserts in the order they play (Voxology's own: kDefaultOrder)
 };
+
+inline constexpr double kMinInputDb = -30.0, kMaxInputDb = 12.0;
+
+/** v0.80: these settings with Input at inputDb, the level-bound controls moved with it (the gate's threshold, the
+    Rider's target, the Compressor's Peak and Threshold by the same dB; Saturation's Drive the other way), so the
+    vocal sounds the same, only that much quieter (or louder) from the start. What a clamp stops (a Threshold already
+    at the bottom, Drive at full) changes the sound a little. */
+ChainParams withInput (ChainParams p, double inputDb) noexcept;
 
 /** The modules in signal order, for the UI and the report. */
 // (Dimension sits between Voices and Delay in the chain, but is numbered last here so reports saved before it keep
@@ -208,6 +218,7 @@ private:
     int dryPos = 0;
     std::vector<double> mono, side, detect;   // detect: the vocal after Cleanup, before the dynamics (Throws' line ends)
     double outGain = 1.0, outGlide = 0.0;
+    double inGain = 1.0;          // Input (glides over each chunk)
     double mixB = 1.0, gainA = 1.0, gainB = 1.0, abGlide = 0.0;
     // Beta 33: the order the inserts play in now; a new order dips the inserts' output for a chunk, switches while silent,
     // then comes back over the next chunk (no click; the space's tails carry on).

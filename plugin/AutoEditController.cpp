@@ -571,7 +571,8 @@ void AutoEditController::apply (const vox::AutoEditResult& r, const vox::AutoEdi
         auto* an = new juce::DynamicObject();
         an->setProperty ("inputLufs", a.inputLufs);
         an->setProperty ("outputLufs", r.outputLufs);
-        an->setProperty ("peakDb", a.peakDb);
+        an->setProperty ("peakDb", a.peakDb);              // (after Input: what the chain heard)
+        an->setProperty ("inputDb", r.params.inputDb);     // v0.80: Input Auto-Edit set (peakDb - inputDb = the recording's own peak)
         an->setProperty ("voiceDb", a.voiceRmsDb);
         an->setProperty ("noiseDb", a.noiseFloorDb);
         an->setProperty ("f0", a.f0Median);
@@ -639,7 +640,7 @@ void AutoEditController::setReport (const juce::String& json)
             b.noiseFloorDb = get ("noiseDb", -120.0);
             b.heardGaps = an->hasProperty ("heardGaps") ? static_cast<bool> (an->getProperty ("heardGaps")) : b.noiseFloorDb > -119.0;
             b.clippedRuns = static_cast<int> (get ("clipped", 0.0));
-            recordedPeak.store (static_cast<float> (get ("peakDb", -100.0)));
+            recordedPeak.store (static_cast<float> (get ("peakDb", -100.0) - get ("inputDb", 0.0)));   // the recording's own peak
             recordedClips.store (b.clippedRuns);
             b.rumbleDb = get ("rumbleDb", -120.0);
             b.f0Low = get ("f0Low", 0.0);
@@ -703,9 +704,17 @@ void AutoEditController::launchCheck()
     std::vector<std::vector<float>> audio;
     std::shared_ptr<const std::vector<float>> beat;
     copyCapture (audio, beat);
+    // v0.80: Auto-Edit measured the vocal after Input: so is this part (and its Auto-Edit leaves Input as it is).
+    if (auto* in = state.getRawParameterValue ("inGain"); in != nullptr && std::abs (in->load()) >= 0.05f)
+    {
+        const auto g = static_cast<float> (std::pow (10.0, in->load() / 20.0));
+        for (auto& ch : audio)
+            for (auto& v : ch) v *= g;
+    }
     const double sr = sampleRate.load();
     std::shared_ptr<const vox::ReferenceProfile> ref;
-    const auto settings = currentSettings (ref);
+    auto settings = currentSettings (ref);
+    settings.setInput = false;
     const auto was = baseline;
     const auto wasBeat = baselineBeat;
     const auto skip = dismissed;

@@ -99,6 +99,13 @@ juce::WebBrowserComponent::Options VoxWebEditor::makeEditorOptions()
         .withNativeFunction ("setVocalStyleMine", [this] (const juce::Array<juce::var>& args, auto complete)
                              { if (args.size() >= 1) audioProcessor.setVocalStyleMine (static_cast<bool> (args[0])); complete (true); })
         // Honey Tune tunes this track: setPitchAnyway(true) = Pitch tunes here anyway (saved with the project), false = it rests.
+        .withNativeFunction ("fixInput", [this] (const juce::Array<juce::var>&, auto complete)
+        {
+            // v0.80 TURN INPUT DOWN: "" done; else why not. The TOO HOT card's peak starts over.
+            const auto why = audioProcessor.fixInput();
+            if (why.empty()) { hotPeakDb = -100.0f; hotHold = 0; }
+            complete (juce::String (why));
+        })
         .withNativeFunction ("setPitchAnyway", [this] (const juce::Array<juce::var>& args, auto complete)
                              { if (args.size() >= 1) audioProcessor.setPitchAnyway (static_cast<bool> (args[0])); complete (true); })
         .withNativeFunction ("getAutoEditReport", [this] (const juce::Array<juce::var>&, auto complete) { complete (rack::host::jsonObject (audioProcessor.autoEdit.getReportJson())); })

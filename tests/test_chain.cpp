@@ -300,3 +300,76 @@ TEST_CASE ("Beta 33: moving an insert while it plays: a short dip, no click, the
     INFO ("toNew " << toNew << " toOld " << toOld);
     CHECK (toNew < 0.25 * toOld);
 }
+
+namespace {
+/** The stand-in rap vocal at a given peak (dBFS; over 0 is possible in a float mix). */
+std::vector<float> vocalAt (double peakDb, double seconds = 8.0)
+{
+    auto v = testsig::vocal (kSr, seconds);
+    float pk = 0.0f;
+    for (float x : v) pk = std::max (pk, std::abs (x));
+    const auto g = static_cast<float> (std::pow (10.0, peakDb / 20.0) / pk);
+    for (auto& x : v) x *= g;
+    return v;
+}
+double rmsOf (const std::vector<float>& x, size_t from)
+{
+    double e = 0.0;
+    for (size_t i = from; i < x.size(); ++i) e += static_cast<double> (x[i]) * x[i];
+    return 10.0 * std::log10 (e / static_cast<double> (x.size() - from) + 1.0e-30);
+}
+}
+
+TEST_CASE ("Input (v0.80): turns the vocal down before the chain; bypass and A stay untouched", "[chain][input]")
+{
+    const auto v = vocalAt (-3.0);
+    ChainParams p;
+    p.eq.gainDb = { -2, -3, 0, 3, 2 };
+    const auto plain = VocalChain::render ({ v }, kSr, p);
+    p.inputDb = -10.0;
+    const auto down = VocalChain::render ({ v }, kSr, p);
+    const size_t from = static_cast<size_t> (kSr);   // (the glide into the first chunk is past)
+    CHECK (rmsOf (down[0], from) - rmsOf (plain[0], from) == Approx (-10.0).margin (0.05));
+    p.bypass = true;
+    const auto byp = VocalChain::render ({ v }, kSr, p);
+    p.inputDb = 0.0;
+    const auto byp0 = VocalChain::render ({ v }, kSr, p);
+    for (size_t i = from; i < byp[0].size(); ++i) REQUIRE (byp[0][i] == byp0[0][i]);
+}
+
+TEST_CASE ("Input (v0.80): TURN INPUT DOWN keeps the sound: the gate, Rider, Compressor and Saturation move with it", "[chain][input]")
+{
+    // A vocal 8 dB over the top of the meter, with the level-bound modules working on it.
+    const auto v = vocalAt (8.0);
+    ChainParams p;
+    p.cleanup.gateThrDb = -36.0; p.cleanup.gateRangeDb = 12.0;
+    p.rider.targetDb = -10.0; p.rider.rangeDb = 6.0;
+    p.comp.peakThrDb = -2.0; p.comp.thrDb = -14.0; p.comp.ratio = 4.0; p.comp.makeupDb = 4.0;
+    p.saturation.driveDb = 3.0; p.saturation.mix = 50.0; p.saturation.mode = SaturationMode::tube;
+    const auto hot = VocalChain::render ({ v }, kSr, p);
+    const auto fixedP = withInput (p, -14.0);
+    CHECK (fixedP.inputDb == -14.0);
+    CHECK (fixedP.cleanup.gateThrDb == Approx (-50.0));
+    CHECK (fixedP.rider.targetDb == Approx (-24.0));
+    CHECK (fixedP.comp.thrDb == Approx (-28.0));
+    CHECK (fixedP.comp.peakThrDb == Approx (-16.0));
+    CHECK (fixedP.saturation.driveDb == Approx (17.0));
+    const auto fixedOut = VocalChain::render ({ v }, kSr, fixedP);
+    // The same sound 14 dB down: back up 14 dB, the difference stays far under the vocal.
+    const double g = std::pow (10.0, 14.0 / 20.0);
+    const size_t from = static_cast<size_t> (kSr);
+    double diff = 0.0, sig = 0.0;
+    for (size_t i = from; i < hot[0].size(); ++i)
+    {
+        const double d = hot[0][i] - fixedOut[0][i] * g;
+        diff += d * d;
+        sig += static_cast<double> (hot[0][i]) * hot[0][i];
+    }
+    INFO ("difference " << 10.0 * std::log10 (diff / sig) << " dB under the vocal");
+    CHECK (10.0 * std::log10 (diff / sig) < -30.0);
+    CHECK (rmsOf (fixedOut[0], from) - rmsOf (hot[0], from) == Approx (-14.0).margin (0.3));
+    // Peak off (0) stays off; a Compressor at ratio 1 keeps its Threshold.
+    ChainParams q;
+    CHECK (withInput (q, -10.0).comp.peakThrDb == 0.0);
+    CHECK (withInput (q, -10.0).comp.thrDb == q.comp.thrDb);
+}

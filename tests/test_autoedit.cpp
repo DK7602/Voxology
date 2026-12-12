@@ -238,12 +238,23 @@ TEST_CASE ("Auto-Edit: a note that has you change the vocal's level says to run 
 
     auto hot = testsig::vocal (kSr, 14.0, -70.0, -14.0, 5);
     for (auto& v : hot) v *= 4.0f;   // peaks over full scale (a float mix doesn't clip)
+    // v0.80: Auto-Edit turns Input down itself (INPUT TURNED DOWN); fixing it at the source still says to run it again.
     const auto rh = autoEdit ({ hot }, kSr, { 0, 1, 0.0 });
     REQUIRE (rh.ok);
-    CHECK (rh.analysis.peakDb > 0.0);
-    CHECK (hasNote (rh, "TOO HOT").find ("press AUTO-EDIT again") != std::string::npos);
+    CHECK (rh.params.inputDb < 0.0);
+    CHECK (rh.analysis.peakDb < 0.0);
+    CHECK (hasNote (rh, "INPUT TURNED DOWN").find ("press AUTO-EDIT again") != std::string::npos);
     checkAgain (rh);
     checkNotes (rh);
+    // Without Input (Auto Analyze's checks): the TOO HOT note as before.
+    AutoEditSettings noInput { 0, 1, 0.0 };
+    noInput.setInput = false;
+    const auto rn = autoEdit ({ hot }, kSr, noInput);
+    REQUIRE (rn.ok);
+    CHECK (rn.analysis.peakDb > 0.0);
+    CHECK (hasNote (rn, "TOO HOT").find ("press AUTO-EDIT again") != std::string::npos);
+    checkAgain (rn);
+    checkNotes (rn);
 
     // Quiet: Output keeps the level it came in at, so the note mustn't promise the level back.
     auto quiet = testsig::vocal (kSr, 14.0, -95.0, -14.0, 5);
@@ -438,4 +449,28 @@ TEST_CASE ("Auto-Edit: with Honey Tune on this track, Pitch is left resting", "[
         if (reason.module == "pitch") { said = said || reason.value.find ("Honey Tune") != std::string::npos; CHECK (reason.why.find ("Honey Tune tunes this track") != std::string::npos); }
     CHECK (said);
     checkNotes (r);
+}
+
+TEST_CASE ("Auto-Edit (v0.80): a take over the top of the meter gets Input turned down, the rest set for that level", "[autoedit][input]")
+{
+    auto v = testsig::vocal (48000.0, 14.0);
+    float pk = 0.0f;
+    for (float x : v) pk = std::max (pk, std::abs (x));
+    auto at = [&] (double peakDb) { auto w = v; for (auto& x : w) x *= static_cast<float> (std::pow (10.0, peakDb / 20.0) / pk); return w; };
+    AutoEditSettings s;
+    const auto hot = autoEdit ({ at (8.0) }, 48000.0, s);
+    REQUIRE (hot.ok);
+    CHECK (hot.params.inputDb == -14.0);
+    CHECK (hot.analysis.peakDb == Catch::Approx (-6.0).margin (0.3));   // what the chain hears
+    CHECK (hot.notes.front().rfind ("INPUT TURNED DOWN", 0) == 0);
+    for (const auto& n : hot.notes) CHECK (n.rfind ("TOO HOT", 0) != 0);
+    // ... and it sets the rest as it would for the same take recorded at that level.
+    const auto normal = autoEdit ({ at (-6.0) }, 48000.0, s);
+    REQUIRE (normal.ok);
+    CHECK (normal.params.inputDb == 0.0);
+    CHECK (hot.params.comp.thrDb == Catch::Approx (normal.params.comp.thrDb).margin (0.5));
+    CHECK (hot.params.cleanup.gateThrDb == Catch::Approx (normal.params.cleanup.gateThrDb).margin (0.5));
+    // Auto Analyze's checks hear the vocal after Input already: it stays as it is.
+    s.setInput = false;
+    CHECK (autoEdit ({ at (8.0) }, 48000.0, s).params.inputDb == 0.0);
 }

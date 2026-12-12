@@ -282,6 +282,12 @@ private:
     // Stage 2: knobs turned and modules switched in a Rack view, applied here like a move of your own mouse. While a
     // Rack view is open anywhere, a faster timer serves them (the main one runs four times a second).
     std::string applyRack (const rack::Request&);
+public:
+    /** v0.80 TURN INPUT DOWN (and Mixology's FIX IT through the Rack): Input to the level a too-hot vocal needs, the
+        level-bound settings moved with it (the same sound). "": done (or nothing to do); else why not. Message thread. */
+    std::string fixInput();
+    std::atomic<float> rawPeakSinceFix { -100.0f };   // the loudest raw input peak since the last fix (dBFS)
+private:
     std::string rackLock() const;
     std::string coachReport (bool beat) const;   // the Rack's COACH page (rack::Unit::report)
     struct RackTimer final : juce::Timer
