@@ -11,6 +11,7 @@ import {
   LibraryPage,
   PlaylistPage,
   PlaylistsPage,
+  ResumePage,
 } from "./pages/LibraryPages";
 import { PreparePage } from "./pages/PreparePage";
 import { SearchPage } from "./pages/SearchPage";
@@ -62,11 +63,16 @@ function RequireUser({ shell = true }: { shell?: boolean }) {
   );
 }
 
-/** Sign-in pages: skip them when already signed in. */
+/** Sign-in pages: skip them when already signed in, on to the page that asked for sign-in (as the
+ * sign-in form itself does, which this would otherwise beat to it). */
 function GuestOnly() {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) return <Loading />;
-  if (user) return <Navigate to="/" replace />;
+  if (user) {
+    const from = (location.state as { from?: string } | null)?.from;
+    return <Navigate to={from && from !== "/login" ? from : "/"} replace />;
+  }
   return <Outlet />;
 }
 
@@ -90,6 +96,7 @@ export function App() {
         <Route path="/search" element={<SearchPage />} />
         <Route path="/playlists" element={<PlaylistsPage />} />
         <Route path="/playlists/:id" element={<PlaylistPage />} />
+        <Route path="/resume" element={<ResumePage />} />
         <Route path="/song/:id" element={<SongPage />} />
         <Route path="/yt/:videoId" element={<PreparePage />} />
         <Route path="/song/:id/edit" element={<SongEditorPage />} />

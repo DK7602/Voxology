@@ -13,5 +13,11 @@
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Keep playing", "short_name": "Keep playing", "description": "Open the last song you played", "url": "/resume", "icons": [ { "src": "/icon-shortcut-play.png", "sizes": "192x192", "type": "image/png" } ] },
+    { "name": "Tuner", "short_name": "Tuner", "description": "Tune your guitar, bass, ukulele or mandolin", "url": "/tools/tuner", "icons": [ { "src": "/icon-shortcut-tuner.png", "sizes": "192x192", "type": "image/png" } ] },
+    { "name": "Search", "short_name": "Search", "description": "Find a song to play along with", "url": "/search", "icons": [ { "src": "/icon-shortcut-search.png", "sizes": "192x192", "type": "image/png" } ] },
+    { "name": "Playlists", "short_name": "Playlists", "description": "Your playlists", "url": "/playlists", "icons": [ { "src": "/icon-shortcut-playlists.png", "sizes": "192x192", "type": "image/png" } ] }
   ]
 }

@@ -282,6 +282,17 @@ const TOPICS: { title: string; body: ReactNode }[] = [
     ),
   },
   {
+    title: "Shortcuts on the app icon",
+    body: (
+      <p>
+        Once installed, press and hold the SongAlong icon (Android), or right-click it on the taskbar (Windows), for <b>Keep playing</b> (the last
+        song you played), <b>Tuner</b>, <b>Search</b> and <b>Playlists</b>. On Android you can drag one onto your home screen as its own icon. A newly
+        installed app has them at once; one installed earlier usually picks them up within a day or two of opening it, or at once if you install it
+        again. iPhone and iPad don’t offer these.
+      </p>
+    ),
+  },
+  {
     title: "Keyboard shortcuts (computer)",
     body: (
       <ul>

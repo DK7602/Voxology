@@ -20,7 +20,7 @@ export function prepareLink(r: YouTubeResult): string {
 }
 
 /** Search box used on Home and the search page. */
-export function SongSearchBox({ initial = "", big = false }: { initial?: string; big?: boolean }) {
+export function SongSearchBox({ initial = "", big = false, focus = big }: { initial?: string; big?: boolean; focus?: boolean }) {
   const navigate = useNavigate();
   const [q, setQ] = useState(initial);
   useEffect(() => setQ(initial), [initial]);
@@ -31,7 +31,7 @@ export function SongSearchBox({ initial = "", big = false }: { initial?: string;
   return (
     <form className={"song-search" + (big ? " big" : "")} role="search" onSubmit={submit}>
       <IconSearch size={big ? 26 : 22} />
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any song or artist…" aria-label="Search any song" autoFocus={big} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search any song or artist…" aria-label="Search any song" autoFocus={focus} />
       <button className="btn btn-primary" type="submit">Search</button>
     </form>
   );
@@ -60,7 +60,8 @@ export function SearchPage() {
   return (
     <div className="panel page-panel">
       <div className="page-head" style={{ display: "block" }}>
-        <SongSearchBox initial={q} />
+        {/* nothing searched yet (as when opened from the app icon's Search shortcut): ready to type */}
+        <SongSearchBox initial={q} focus={!q} />
       </div>
       {!q && <div className="empty">Type a song or an artist. Pick one, and SongAlong works out the chords and lyrics for you.</div>}
 

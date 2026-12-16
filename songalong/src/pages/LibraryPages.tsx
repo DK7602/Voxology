@@ -141,6 +141,27 @@ function SongGrid({
   );
 }
 
+/** The app icon's "Keep playing" shortcut: straight into the last song played (Home if none yet). */
+export function ResumePage() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let live = true;
+    const go = (to: string) => live && navigate(to, { replace: true });
+    api.songs("recent").then(
+      ({ songs }) => go(songs[0] ? `/song/${encodeURIComponent(songs[0].id)}` : "/"),
+      () => go("/"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [navigate]);
+  return (
+    <div className="panel page-panel">
+      <div className="empty">Opening your last song…</div>
+    </div>
+  );
+}
+
 export function HomePage() {
   const user = useUser();
   const recent = useSongs("recent");
