@@ -4,6 +4,8 @@
 #include "VoxWebEditor.h"
 #include "RackHost.h"
 
+#include <cstdlib>
+
 VoxologyAudioProcessor::VoxologyAudioProcessor()
     : AudioProcessor (BusesProperties()
                           .withInput  ("Input",  juce::AudioChannelSet::mono(), true)
@@ -374,10 +376,74 @@ std::string VoxologyAudioProcessor::fixInput()
     return {};
 }
 
+std::string VoxologyAudioProcessor::boxCut (const std::string& args)
+{
+    // v0.81: Mixology's FIX IT for "Boxy mids" when most of the box is this vocal: a little more 500 - 800 Hz out on the
+    // Tone EQ's Mud or Nasal band (vox::boxCut decides which, and how far). Message thread.
+    if (isBeatMode()) return "This Voxology is in BEAT mode: the Tone EQ is for the vocal chain.";
+    double hz = 630.0, db = 1.5;
+    const auto a = args.find (':'), b = a == std::string::npos ? std::string::npos : args.find (':', a + 1);
+    if (a != std::string::npos)
+    {
+        hz = std::atof (args.substr (a + 1, b == std::string::npos ? std::string::npos : b - a - 1).c_str());
+        if (b != std::string::npos) db = std::atof (args.substr (b + 1).c_str());
+    }
+    vox::ChainParams now;
+    reader.read (now, hostBpm.load());
+    const auto cut = vox::boxCut (now.eq, hz, db);
+    if (! cut.ok) return cut.why;
+    const auto i = static_cast<size_t> (cut.band);
+    boxUndoState = { true, cut.band, now.eq.enabled, now.eq.freqHz[i], now.eq.gainDb[i], cut.after.freqHz[i], cut.after.gainDb[i] };
+    auto set = [this] (const juce::String& id, double v)
+    {
+        if (auto* p = parameters.getParameter (id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (static_cast<float> (v)));
+            p->endChangeGesture();
+        }
+    };
+    if (cut.after.enabled != now.eq.enabled) set ("eqOn", 1.0);
+    set ("eqFreq" + juce::String (cut.band + 1), cut.after.freqHz[i]);
+    set ("eqGain" + juce::String (cut.band + 1), cut.after.gainDb[i]);
+    return {};
+}
+
+std::string VoxologyAudioProcessor::boxUndo()
+{
+    // Mixology's Undo of that: the band back as it was, if it is still where the cut left it (a change of yours since
+    // stays yours).
+    const auto u = boxUndoState;
+    if (! u.set) return "Voxology has no box cut from Mixology to undo.";
+    vox::ChainParams now;
+    reader.read (now, hostBpm.load());
+    const auto i = static_cast<size_t> (u.band);
+    if (std::abs (now.eq.freqHz[i] - u.freqAfter) > 1.0 || std::abs (now.eq.gainDb[i] - u.gainAfter) > 0.06)
+        return "Voxology's Tone EQ has changed since Mixology's box cut, so it stays as you have it.";
+    auto set = [this] (const juce::String& id, double v)
+    {
+        if (auto* p = parameters.getParameter (id))
+        {
+            p->beginChangeGesture();
+            p->setValueNotifyingHost (p->convertTo0to1 (static_cast<float> (v)));
+            p->endChangeGesture();
+        }
+    };
+    set ("eqGain" + juce::String (u.band + 1), u.gainBefore);
+    set ("eqFreq" + juce::String (u.band + 1), u.freqBefore);
+    if (! u.onBefore) set ("eqOn", 0.0);
+    boxUndoState = {};
+    return {};
+}
+
 std::string VoxologyAudioProcessor::applyRack (const rack::Request& r)
 {
     if (r.change == rack::Change::coach && r.control == "fixinput")
         return fixInput();   // v0.80: Mixology's FIX IT (FIX THIS FIRST: recorded too hot)
+    if (r.change == rack::Change::coach && r.control.rfind ("boxcut", 0) == 0)
+        return boxCut (r.control);   // v0.81: Mixology's FIX IT (Boxy mids, mostly this vocal)
+    if (r.change == rack::Change::coach && r.control == "boxundo")
+        return boxUndo();
     if (r.change == rack::Change::coach)
     {
         // The Coach (ANALYZE & BUILD): Auto-Edit's plan, kept until APPLY (AutoEditController::startPlan).

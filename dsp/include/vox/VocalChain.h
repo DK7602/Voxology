@@ -67,6 +67,20 @@ inline constexpr double kMinInputDb = -30.0, kMaxInputDb = 12.0;
     at the bottom, Drive at full) changes the sound a little. */
 ChainParams withInput (ChainParams p, double inputDb) noexcept;
 
+/** v0.81: Mixology's FIX IT for a boxy mix that is mostly this vocal (its 500 - 800 Hz over the style's): `db` more cut
+    around `hz` on the Tone EQ's Mud or Nasal band. A band already working within half an octave of hz goes `db` lower;
+    else a band doing nothing moves there (Nasal first from 630 Hz up, else Mud); else nothing, and why says so. Mud stops
+    at -6 dB, Nasal at -5 (Auto-Edit's own limits). EQ switched off with settings in it: nothing (switching it on would
+    bring those back); switched off and flat: switched on for this cut. */
+struct BoxCut
+{
+    bool ok = false;
+    int band = -1;            // 1 Mud, 2 Nasal
+    EqParams after;
+    std::string why;          // not ok: the reason, as Mixology shows it
+};
+BoxCut boxCut (const EqParams& eq, double hz, double db);
+
 /** The modules in signal order, for the UI and the report. */
 // (Dimension sits between Voices and Delay in the chain, but is numbered last here so reports saved before it keep
 // their meaning.)

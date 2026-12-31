@@ -2250,3 +2250,10 @@ model -> assess first), then 8 auto throws (delay / reverb throw on the last wor
   request "fixinput" (Mixology 0.43's FIX IT). Tests: test_chain.cpp [input] (Input -10 dB = -10 dB out; withInput's
   difference > 30 dB under the vocal), test_autoedit.cpp (+8 dB take -> Input -14, settings as for the same take at
   -6 dB). Preview: TURN INPUT DOWN in the mock moves the knobs.
+- v0.81.0 (Beta 61, 2026-12-31, the user: "yes build the Voxology fix"): Mixology 0.57's FIX IT for "Boxy mids" when most
+  of the mix's 500 - 800 Hz is the vocal. Rack coach request "boxcut:<hz>:<db>" (module "vox.eq"):
+  VoxologyAudioProcessor::boxCut -> vox::boxCut (VocalChain.h): a Mud / Nasal band already working within half an
+  octave of hz goes db lower (Mud stops at -6, Nasal at -5, Auto-Edit's limits); else a band at 0 moves there (Nasal
+  first from 630 Hz up, else Mud); else refused with why (Mixology shows it). Tone EQ off with settings in it: refused;
+  off and flat: switched on. "boxundo": the band back (eqOn too) only if it is still as the cut left it
+  (boxUndoState, message thread, session only). Tests: test_chain.cpp [boxcut]. Manual: "With Mixology and Masterology".

@@ -373,3 +373,68 @@ TEST_CASE ("Input (v0.80): TURN INPUT DOWN keeps the sound: the gate, Rider, Com
     CHECK (withInput (q, -10.0).comp.peakThrDb == 0.0);
     CHECK (withInput (q, -10.0).comp.thrDb == q.comp.thrDb);
 }
+
+TEST_CASE ("Box cut (v0.81): Mixology's FIX IT for a boxy mix takes a little more 500 - 800 Hz out of the vocal", "[chain][boxcut]")
+{
+    SECTION ("a free Nasal band moves there")
+    {
+        EqParams eq;
+        eq.gainDb = { 0.0, -3.0, 0.0, 2.0, 1.0 };   // Mud cutting at 300 Hz (Auto-Edit's), Nasal free
+        const auto c = boxCut (eq, 630.0, 1.5);
+        REQUIRE (c.ok);
+        CHECK (c.band == 2);
+        CHECK (c.after.freqHz[2] == Approx (630.0));
+        CHECK (c.after.gainDb[2] == Approx (-1.5));
+        CHECK (c.after.gainDb[1] == Approx (-3.0));   // the mud cut stays
+        CHECK (c.after.freqHz[1] == Approx (300.0));
+    }
+    SECTION ("a band already cutting near there goes deeper, up to Auto-Edit's limit")
+    {
+        EqParams eq;
+        eq.gainDb = { 0.0, 0.0, -2.0, 0.0, 0.0 };
+        eq.freqHz[2] = 700.0;
+        auto c = boxCut (eq, 630.0, 2.0);
+        REQUIRE (c.ok);
+        CHECK (c.band == 2);
+        CHECK (c.after.gainDb[2] == Approx (-4.0));
+        CHECK (c.after.freqHz[2] == Approx (700.0));   // it stays where it is
+        c = boxCut (c.after, 630.0, 2.0);
+        REQUIRE (c.ok);
+        CHECK (c.after.gainDb[2] == Approx (-5.0));    // Nasal stops at -5
+        c = boxCut (c.after, 630.0, 2.0);
+        CHECK_FALSE (c.ok);
+        CHECK (c.why.find ("as far as Auto-Edit goes") != std::string::npos);
+    }
+    SECTION ("under 630 Hz a free Mud band goes first")
+    {
+        EqParams eq;
+        const auto c = boxCut (eq, 500.0, 1.5);
+        REQUIRE (c.ok);
+        CHECK (c.band == 1);
+        CHECK (c.after.freqHz[1] == Approx (500.0));
+    }
+    SECTION ("both bands busy elsewhere: nothing, and why")
+    {
+        EqParams eq;
+        eq.gainDb = { 0.0, -3.0, -2.0, 0.0, 0.0 };
+        eq.freqHz[1] = 250.0;
+        eq.freqHz[2] = 1600.0;
+        const auto c = boxCut (eq, 630.0, 1.5);
+        CHECK_FALSE (c.ok);
+        CHECK (c.why.find ("busy elsewhere") != std::string::npos);
+        CHECK (c.after.gainDb == eq.gainDb);
+    }
+    SECTION ("the Tone EQ switched off: on for the cut when flat, left alone with settings in it")
+    {
+        EqParams flat;
+        flat.enabled = false;
+        const auto c = boxCut (flat, 630.0, 1.5);
+        REQUIRE (c.ok);
+        CHECK (c.after.enabled);
+        EqParams set = flat;
+        set.gainDb[3] = 3.0;
+        const auto d = boxCut (set, 630.0, 1.5);
+        CHECK_FALSE (d.ok);
+        CHECK (d.why.find ("switched off") != std::string::npos);
+    }
+}

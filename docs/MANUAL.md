@@ -3,7 +3,7 @@
 Voxology is part of **Sonicology**: Voxology (vocals), Mixology (the mix) and Masterology (mastering), made to work
 together. In your DAW's plug-in list they are all under Sonicology.
 
-Manual for version 0.80.0. It's built into both plug-ins (the ? button) and updated with every release.
+Manual for version 0.81.0. It's built into both plug-ins (the ? button) and updated with every release.
 
 ## Install and first run
 
@@ -20,7 +20,7 @@ Close your DAW first, run it and keep the plug-ins it ticks. On a Mac it's the o
    Replace the old ones if Windows asks. (INSTALL.txt in the download has the Mac steps.)
 3. Close Cubase if it is open, then start it. Open **Studio > VST Plug-in Manager** and click **Rescan** if the new
    version does not show. Both are listed under Sonicology.
-4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.80.0**).
+4. Check the version: Voxology shows it at the bottom right (for example **VOXOLOGY v0.81.0**).
 
 Needs Windows 10 or 11 (64-bit), or macOS 11.3 or newer.
 
@@ -544,6 +544,12 @@ finished mix into the master. In the same Cubase project they tell each other wh
   (lower the clip gain, press AUTO-EDIT in Voxology again, then let Mixology hear it again), because their level moves depend on it.
   Since 0.80 Mixology's box has a **FIX IT** button: it turns Input down in each of those Voxologys (TURN INPUT DOWN),
   and a vocal Input has turned down is no longer reported too hot.
+- **A boxy mix that is mostly your vocal** (since 0.81): when Mixology's Analyze Mix finds the whole mix boxy (500 - 800 Hz
+  over your song style's pro songs) and most of that is the vocal, its **FIX IT**, Polish and Auto Mix list a change on the
+  vocal: "Voxology Tone EQ: 1.5 dB more out around 630 Hz". Applied, Voxology takes it out on the Tone EQ's **Mud** or
+  **Nasal** band: one already working near there goes that much lower, else a band doing nothing moves there (Mud stops at
+  -6 dB, Nasal at -5, Auto-Edit's own limits). If both bands are busy elsewhere, Mixology tells you to cut it by hand.
+  Mixology's **Undo** puts the band back, unless you changed it since (then it stays yours).
 - **One DAW for all three**: the DAW in the bottom bar is shared the same way as the song style.
 - **One song style for all three**: pick the song's genre and style in **Mixology or Masterology** (the list of 75).
   Voxology knows it within a second, also after you reopen the project; there's no song picker in Voxology itself,

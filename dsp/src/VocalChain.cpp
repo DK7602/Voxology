@@ -554,4 +554,69 @@ ChainParams withInput (ChainParams p, double inputDb) noexcept
     return p;
 }
 
+BoxCut boxCut (const EqParams& eq, double hz, double db)
+{
+    BoxCut out;
+    out.after = eq;
+    hz = std::clamp (std::isfinite (hz) ? hz : 630.0, 400.0, 1000.0);
+    db = std::clamp (std::isfinite (db) ? std::round (db * 2.0) / 2.0 : 1.5, 0.5, 3.0);
+    const std::string where = std::to_string (static_cast<int> (std::lround (hz))) + " Hz";
+    auto gainText = [] (double g) {
+        const double r = std::round (g * 10.0) / 10.0;
+        std::string t = std::to_string (std::abs (r));
+        t = t.substr (0, t.find ('.') + 2);
+        return (r < 0.0 ? "-" : "+") + t + " dB";
+    };
+    if (! eq.enabled)
+    {
+        for (double g : eq.gainDb)
+            if (std::abs (g) >= 0.05)
+            {
+                out.why = "Voxology's Tone EQ is switched off with settings in it: switch it on, or cut about " + gainText (-db).substr (1) + " around " + where + " by hand.";
+                return out;
+            }
+        out.after.enabled = true;
+    }
+    constexpr int kMud = 1, kNasal = 2;
+    auto cap = [] (int b) { return b == kMud ? -6.0 : -5.0; };
+    auto octaves = [&] (int b) { return std::abs (std::log2 (eq.freqHz[static_cast<size_t> (b)] / hz)); };
+    auto busy = [&] (int b) { return std::abs (eq.gainDb[static_cast<size_t> (b)]) >= 0.25; };
+    // 1. A band already working near there: that much lower.
+    int pick = -1;
+    for (int b : { kMud, kNasal })
+        if (busy (b) && octaves (b) <= 0.5 && (pick < 0 || octaves (b) < octaves (pick))) pick = b;
+    if (pick >= 0)
+    {
+        const auto i = static_cast<size_t> (pick);
+        if (eq.gainDb[i] <= cap (pick) + 0.25)
+        {
+            out.why = std::string ("Voxology's ") + kEqBandInfo[i].name + " band already cuts " + gainText (eq.gainDb[i]) + " near " + where
+                      + ", as far as Auto-Edit goes: what's left is the voice itself (or a little more distance from the mic next time).";
+            return out;
+        }
+        out.after.gainDb[i] = std::max (cap (pick), std::round ((eq.gainDb[i] - db) * 2.0) / 2.0);
+        out.ok = true;
+        out.band = pick;
+        return out;
+    }
+    // 2. A band doing nothing: moved there.
+    for (int b : hz >= 630.0 ? std::array<int, 2> { kNasal, kMud } : std::array<int, 2> { kMud, kNasal })
+        if (! busy (b))
+        {
+            const auto i = static_cast<size_t> (b);
+            out.after.freqHz[i] = std::clamp (hz, kEqBandInfo[i].lo, kEqBandInfo[i].hi);
+            out.after.gainDb[i] = -db;
+            out.ok = true;
+            out.band = b;
+            return out;
+        }
+    auto at = [&] (int b) {
+        const auto i = static_cast<size_t> (b);
+        return std::string (kEqBandInfo[i].name) + " " + gainText (eq.gainDb[i]) + " at " + std::to_string (static_cast<int> (std::lround (eq.freqHz[i]))) + " Hz";
+    };
+    out.why = "Voxology's Mud and Nasal bands are busy elsewhere (" + at (kMud) + ", " + at (kNasal) + "): cut about " + gainText (-db).substr (1) + " around "
+              + where + " by hand.";
+    return out;
+}
+
 } // namespace vox

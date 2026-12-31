@@ -286,6 +286,12 @@ public:
     /** v0.80 TURN INPUT DOWN (and Mixology's FIX IT through the Rack): Input to the level a too-hot vocal needs, the
         level-bound settings moved with it (the same sound). "": done (or nothing to do); else why not. Message thread. */
     std::string fixInput();
+    // v0.81: Mixology's FIX IT for a boxy mix that is mostly this vocal ("boxcut:<hz>:<db>"), and its Undo ("boxundo"):
+    // the Tone EQ band it changed and how it was (message thread only).
+    std::string boxCut (const std::string& args);
+    std::string boxUndo();
+    struct BoxUndo { bool set = false; int band = -1; bool onBefore = true; double freqBefore = 0.0, gainBefore = 0.0, freqAfter = 0.0, gainAfter = 0.0; };
+    BoxUndo boxUndoState;
     std::atomic<float> rawPeakSinceFix { -100.0f };   // the loudest raw input peak since the last fix (dBFS)
 private:
     std::string rackLock() const;
